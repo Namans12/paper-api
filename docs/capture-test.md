@@ -9,7 +9,7 @@ This test shows whether Paper API can read real phone photos of real marked shee
 1. Run `npm run dev` and open the printed address in your browser.
 2. Open the **Sheets** tab and press **Issue new sheet** twice.
 3. For each sheet, write down the sheet ID shown in the list. It is 10 letters and digits.
-4. Press **Print** on each sheet in the list. This opens a print view in a new tab; press **Print** again there. Print on A4 at **100% scale**. If you only have Letter paper, choose "Fit to page" instead (the reader does not need exact scale; at 100% on Letter the bottom corner squares are cut off). Use a plain printer, black ink, white paper.
+4. Press **Print** on each sheet in the list. This opens a print view in a new tab; press **Print sheet** there. Print on A4 at **100% scale**. If you only have Letter paper, choose "Fit to page" instead (the reader does not need exact scale; at 100% on Letter the bottom corner squares are cut off). Use a plain printer, black ink, white paper.
 
 ## 2. Fill in answers.json BEFORE you mark
 

@@ -1,0 +1,70 @@
+import type { ReactNode, SVGProps } from 'react';
+import { STATUS_LABEL, type Reading, type Status } from '../domain/types';
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+
+function Svg({ size = 18, children, ...rest }: IconProps & { children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...rest}>
+      {children}
+    </svg>
+  );
+}
+
+export const Icon = {
+  Logo: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M15 3v4h4" />
+      <path d="M9 12l2 2 4-4" />
+      <path d="M9 17h6" strokeDasharray="1.5 2" />
+    </Svg>
+  ),
+  Desk: (p: IconProps) => (<Svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></Svg>),
+  Sheet: (p: IconProps) => (<Svg {...p}><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 12h6M9 16h6" /></Svg>),
+  Camera: (p: IconProps) => (<Svg {...p}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></Svg>),
+  Pen: (p: IconProps) => (<Svg {...p}><path d="M4 20l4-1 11-11-3-3L5 16z" /><path d="M14 6l3 3" /></Svg>),
+  Check: (p: IconProps) => (<Svg {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Svg>),
+  Printer: (p: IconProps) => (<Svg {...p}><path d="M7 9V3h10v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></Svg>),
+  Plus: (p: IconProps) => (<Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>),
+  Alert: (p: IconProps) => (<Svg {...p}><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17.5v.5" /></Svg>),
+  Info: (p: IconProps) => (<Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.5" /></Svg>),
+  Receipt: (p: IconProps) => (<Svg {...p}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></Svg>),
+  Flask: (p: IconProps) => (<Svg {...p}><path d="M9 3h6M10 3v6L4.5 19A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-2L14 9V3" /><path d="M7.5 15h9" /></Svg>),
+  Arrow: (p: IconProps) => (<Svg {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>),
+  Upload: (p: IconProps) => (<Svg {...p}><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v4h16v-4" /></Svg>),
+  Close: (p: IconProps) => (<Svg {...p}><path d="M6 6l12 12M18 6L6 18" /></Svg>),
+  Lock: (p: IconProps) => (<Svg {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Svg>),
+};
+
+export function StatusChip({ status, size = 'md' }: { status: Status; size?: 'sm' | 'md' }) {
+  return <span className={`chip chip-${status} chip-${size}`}><span className="dot" aria-hidden="true" />{STATUS_LABEL[status]}</span>;
+}
+
+/** A reading as a chip: marks get their status colour, everything else a neutral or warning pill. */
+export function ReadingChip({ reading, size = 'md' }: { reading: Reading; size?: 'sm' | 'md' }) {
+  switch (reading.kind) {
+    case 'mark': return <StatusChip status={reading.status} size={size} />;
+    case 'blank': return <span className={`chip chip-neutral chip-${size}`}>Blank</span>;
+    case 'double': return <span className={`chip chip-warn chip-${size}`}><Icon.Alert size={14} />Two boxes marked</span>;
+    case 'uncertain': return <span className={`chip chip-warn chip-${size}`}><Icon.Alert size={14} />Unclear mark</span>;
+  }
+}
+
+export function FixtureTag({ className = '' }: { className?: string }) {
+  return <span className={`tag-fixture ${className}`} title="Synthetic test photo, not a real photograph">FIXTURE</span>;
+}
+
+/** Humanise a bin's last-change source: 'seed' | 'desk' | `sheet:<id>`. */
+export function sourceWords(source: string): ReactNode {
+  if (source === 'seed') return 'Initial data';
+  if (source === 'desk') return 'Desk edit';
+  if (source.startsWith('sheet:')) return <>Sheet <code>{source.slice(6)}</code></>;
+  return source;
+}
+
+const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+export function when(iso: string): string {
+  return dateFmt.format(new Date(iso));
+}

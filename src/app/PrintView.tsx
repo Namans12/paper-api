@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Sheet } from '../domain/types';
 import { SheetSvg } from '../sheet/SheetSvg';
 import { useStore } from './StoreContext';
+import { Icon } from './ui';
 
 export function PrintView({ sheetId }: { sheetId: string }) {
   const { store } = useStore();
@@ -19,8 +20,8 @@ export function PrintView({ sheetId }: { sheetId: string }) {
     <div className="print-view">
       <style>{'@page { size: A4; margin: 0 }'}</style>
       <div className="no-print print-bar">
-        <button type="button" onClick={() => window.print()}>Print</button>
-        <span>Print on A4 at 100% scale (on Letter paper, use “Fit to page”), on plain white paper.</span>
+        <button type="button" className="primary" onClick={() => window.print()}><Icon.Printer size={16} /> Print sheet</button>
+        <span className="muted">Sheet <code>{sheet.id}</code> · print on A4 at 100% scale (on Letter, use “Fit to page”), on plain white paper.</span>
       </div>
       <SheetSvg sheet={sheet} />
     </div>

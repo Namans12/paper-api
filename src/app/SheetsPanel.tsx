@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Receipt, Sheet } from '../domain/types';
 import { useStore } from './StoreContext';
 import { FixtureMaker } from './FixtureMaker';
+import { Icon, when } from './ui';
 
 export function SheetsPanel() {
   const { store, version, bump } = useStore();
@@ -24,33 +25,60 @@ export function SheetsPanel() {
     try { await store.issueSheet(); bump(); } finally { setBusy(false); }
   };
 
+  const issueBtn = (
+    <button type="button" className="primary" onClick={issue} disabled={busy}>
+      <Icon.Plus size={16} /> Issue new sheet
+    </button>
+  );
+
   return (
     <section aria-labelledby="sheets-h">
-      <h2 id="sheets-h">Sheets: paper stocktakes</h2>
-      <p className="lede">
-        Issue a sheet to print. It records what each bin looked like at that moment. Mark it by hand,
-        photograph it, then import the photo. No camera handy? Make a FIXTURE photo to try the flow.
-      </p>
-      <button type="button" onClick={issue} disabled={busy}>Issue new sheet</button>
+      <div className="panel-head">
+        <div>
+          <h2 id="sheets-h">Sheets</h2>
+          <p className="lede">
+            Each sheet records what every bin looked like when it was issued. Print it, mark it by hand, photograph it,
+            then import the photo. No printer or camera? Make a FIXTURE photo instead.
+          </p>
+        </div>
+        {rows.length > 0 && issueBtn}
+      </div>
+
       {rows.length === 0 ? (
-        <p className="muted">No sheets issued yet.</p>
+        <div className="empty">
+          <span className="empty-icon"><Icon.Sheet size={26} /></span>
+          <strong>No sheets yet</strong>
+          <p>Issue a sheet to snapshot the desk record and print it.</p>
+          <div className="actions">{issueBtn}</div>
+        </div>
       ) : (
-        <table>
-          <thead><tr><th>Sheet ID</th><th>Issued</th><th>State</th><th>Actions</th></tr></thead>
-          <tbody>
-            {rows.map(({ sheet, receipt }) => (
-              <tr key={sheet.id}>
-                <td><code>{sheet.id}</code></td>
-                <td>{new Date(sheet.issuedAt).toLocaleString()}</td>
-                <td>{receipt ? <a href={`#/receipt/${sheet.id}`}>Confirmed (receipt)</a> : 'Open'}</td>
-                <td className="actions">
-                  <button type="button" onClick={() => window.open(`#/print/${sheet.id}`, '_blank')}>Print</button>
-                  <button type="button" onClick={() => setMakingFor(sheet)}>Make FIXTURE photo</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="sheet-grid">
+          {rows.map(({ sheet, receipt }) => (
+            <article key={sheet.id} className="card sheet-card" aria-label={`Sheet ${sheet.id}`}>
+              <div>
+                <div className="sheet-id">{sheet.id}</div>
+                <div className="meta">
+                  {receipt
+                    ? <span className="chip chip-ok chip-sm"><Icon.Check size={13} />Applied</span>
+                    : <span className="chip chip-info chip-sm">Open · awaiting photo</span>}
+                  <span>Issued {when(sheet.issuedAt)}</span>
+                </div>
+              </div>
+              <div className="meta">{sheet.rows.length} bins on this sheet</div>
+              <div className="actions">
+                <button type="button" className="sm" onClick={() => window.open(`#/print/${sheet.id}`, '_blank')}>
+                  <Icon.Printer size={15} /> Print
+                </button>
+                <button type="button" className="sm" onClick={() => setMakingFor(sheet)} aria-pressed={makingFor?.id === sheet.id}>
+                  <Icon.Flask size={15} /> Make FIXTURE photo
+                </button>
+                {receipt && (
+                  <a className="btn sm ghost" href={`#/receipt/${sheet.id}`}><Icon.Receipt size={15} /> Receipt</a>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
       )}
       {makingFor && <FixtureMaker key={makingFor.id} sheet={makingFor} onClose={() => setMakingFor(null)} />}
     </section>

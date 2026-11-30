@@ -8,6 +8,7 @@ import { ReceiptView } from './ReceiptView';
 import { ReviewScreen, type ReviewInput } from './ReviewScreen';
 import { useStore } from './StoreContext';
 import type { RGBA } from '../sheet/raster';
+import { Icon } from './ui';
 
 const FAIL_COPY: Record<ReadFailure, string> = {
   'no-qr': 'Couldn’t find the sheet’s QR code — retake with the whole page in frame.',
@@ -32,8 +33,8 @@ export function ReceiptRoute({ sheetId }: { sheetId: string }) {
     store.getReceipt(sheetId).then((r) => { if (live) setReceipt(r ?? null); });
     return () => { live = false; };
   }, [store, sheetId]);
-  if (receipt === undefined) return <p role="status">Loading receipt…</p>;
-  if (receipt === null) return <p role="alert" className="banner banner-danger">No receipt for this sheet in this browser.</p>;
+  if (receipt === undefined) return <div className="card reading" role="status"><span className="spinner" aria-hidden="true" />Loading receipt…</div>;
+  if (receipt === null) return <p role="alert" className="banner banner-danger"><Icon.Alert size={18} /><span>No receipt for this sheet in this browser.</span></p>;
   return <ReceiptView receipt={receipt} />;
 }
 
@@ -92,21 +93,46 @@ export function ImportPanel({ pending, receiptId }: { pending: PendingImport | n
     }
   };
 
+  const [over, setOver] = useState(false);
+  const compact = phase.kind === 'review' || phase.kind === 'receipt';
+
   return (
     <>
     {receiptId && <ReceiptRoute sheetId={decodeURIComponent(receiptId)} />}
     <section aria-labelledby="import-h" hidden={!!receiptId}>
-      <h2 id="import-h">Import: read a marked sheet</h2>
-      <p>
-        <label>
-          Photo of a marked sheet{' '}
-          <input type="file" accept="image/*" capture="environment" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
-        </label>
-      </p>
-      <p className="muted">Import the photo in the same browser that issued the sheet — take it with your phone, then send it to this computer (AirDrop, email, or cable).</p>
-      {phase.kind === 'idle' && <p className="muted">No photo imported yet. Choose a photo, or make a FIXTURE photo on the Sheets tab.</p>}
-      {phase.kind === 'reading' && <p role="status">Reading photo…</p>}
-      {phase.kind === 'failed' && <p role="alert" className="banner banner-danger">{phase.message}</p>}
+      <div className="panel-head">
+        <div>
+          <h2 id="import-h">Import &amp; review</h2>
+          <p className="lede">
+            Read a photo of a marked sheet. Import it in the same browser that issued the sheet: on a phone, open
+            this page and take the photo here; on a laptop, send the photo over (AirDrop, email or cable).
+          </p>
+        </div>
+      </div>
+      <label
+        className={`dropzone${over ? ' over' : ''}${compact ? ' compact' : ''}`}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); void onFile(e.dataTransfer.files?.[0]); }}
+      >
+        <span className="dz-icon"><Icon.Camera size={compact ? 20 : 26} /></span>
+        <span>
+          <strong>{compact ? 'Import another photo' : 'Take or choose a photo of a marked sheet'}</strong>
+          {!compact && <span className="muted" style={{ display: 'block', marginTop: '.25rem' }}>Drop a JPEG or PNG here, or tap to open the camera. The whole page and all four corner squares must be in frame.</span>}
+        </span>
+        <input type="file" accept="image/*" capture="environment" aria-label="Photo of a marked sheet" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      </label>
+      {phase.kind === 'idle' && (
+        <p className="muted" style={{ marginTop: '.85rem', fontSize: '.88rem' }}>
+          No photo yet? Make a FIXTURE photo from any sheet on the Sheets tab. It goes through the same reader.
+        </p>
+      )}
+      {phase.kind === 'reading' && (
+        <div className="card reading" role="status"><span className="spinner" aria-hidden="true" />Reading photo: finding the corners, the QR code and every box…</div>
+      )}
+      {phase.kind === 'failed' && (
+        <p role="alert" className="banner banner-danger" style={{ marginTop: '1rem' }}><Icon.Alert size={18} /><span>{phase.message}</span></p>
+      )}
       {phase.kind === 'review' && (
         <ReviewScreen
           key={phase.key}

@@ -13,7 +13,7 @@ Open the address that `npm run dev` prints. Requires Node 22. Everything runs in
 
 ## Bin 4 walkthrough
 
-1. Click **Reset** in the footer (it asks for confirmation).
+1. Click **Reset demo data** in the footer (it asks for confirmation).
 2. Open **Sheets** and press **Issue new sheet**.
 3. Open **Desk** and set Bin 4 (Pressure washer) to **Unavailable**.
 4. Open **Sheets** and press **Make FIXTURE photo**. The defaults mark bin 2 Unavailable, bin 4 Needs inspection and bin 5 Unavailable.
@@ -22,7 +22,7 @@ Open the address that `npm run dev` prints. Requires Node 22. Everything runs in
 7. Choose **Keep desk** on bin 4.
 8. Optional stale check: open the app in a second tab and set bin 2 to **Needs inspection** at the Desk. Return to the first tab and press **Apply reviewed changes**. A banner says "The desk changed while you were reviewing" and bin 2 shows Conflict. Choose **Keep desk** (or **Accept paper**) on bin 2.
 9. Press **Apply reviewed changes**. A receipt is shown.
-10. On the Import tab, choose the downloaded PNG with the file picker. You get "Already applied — this is the original receipt."
+10. On the **Import & review** tab, drop the downloaded PNG on the photo area (or tap it to pick the file). You get "Already applied — this is the original receipt."
 
 ## How it works
 
@@ -43,7 +43,7 @@ Open the address that `npm run dev` prints. Requires Node 22. Everything runs in
 
 ## Where data lives
 
-Bins, issued sheets and receipts are stored only in this browser (IndexedDB database `paper-api`). Nothing is sent anywhere: no accounts, no analytics, no network calls. **Reset** clears bins, sheets and receipts.
+Bins, issued sheets and receipts are stored only in this browser (IndexedDB database `paper-api`). Nothing is sent anywhere: no accounts, no analytics, no network calls. **Reset demo data** clears bins, sheets and receipts.
 
 ## FIXTURE photos are not real photographs
 

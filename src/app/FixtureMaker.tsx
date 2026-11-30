@@ -5,6 +5,7 @@ import { defaultPhotoOptions, simulatePhoto } from '../sheet/simulate';
 import { rgbaToCanvas, rgbaToPngBlob } from './canvas';
 import { useImport } from './ImportContext';
 import { LABEL_STRIP_PX, withLabelStrip } from './fixtureLabel';
+import { FixtureTag, Icon } from './ui';
 
 type Choice = '' | Status | 'stray';
 const FIXTURE_LABEL = 'FIXTURE — synthetic photo';
@@ -80,15 +81,20 @@ export function FixtureMaker({ sheet, onClose }: { sheet: Sheet; onClose(): void
   };
 
   return (
-    <div className="fixture" role="group" aria-labelledby={`fx-${sheet.id}`}>
+    <div className="card fixture" role="group" aria-labelledby={`fx-${sheet.id}`}>
       <div className="fixture-head">
-        <h3 id={`fx-${sheet.id}`}>FIXTURE photo for sheet <code>{sheet.id}</code></h3>
-        <button type="button" onClick={onClose}>Close</button>
+        <div>
+          <p className="eyebrow">Test without a printer</p>
+          <h3 id={`fx-${sheet.id}`}>FIXTURE photo for sheet <code>{sheet.id}</code></h3>
+        </div>
+        <button type="button" className="sm ghost" onClick={onClose} aria-label="Close FIXTURE maker"><Icon.Close size={16} /></button>
       </div>
       <p className="lede">
-        Pretend a volunteer marked the sheet. Choose the mark for each bin, then generate a synthetic
-        photo. It is labelled FIXTURE and is not a real photograph.
+        Pretend a volunteer marked the sheet: choose the mark for each bin, then generate a synthetic
+        photo. It runs through the same reader as a real photo, and is always labelled <FixtureTag /> because it
+        is not a real photograph.
       </p>
+      <div className="fixture-scroll">
       <table>
         <thead>
           <tr><th>Bin</th>{OPTIONS.map((o) => <th key={o.label}>{o.label}</th>)}</tr>
@@ -112,14 +118,15 @@ export function FixtureMaker({ sheet, onClose }: { sheet: Sheet; onClose(): void
           ))}
         </tbody>
       </table>
+      </div>
       <div className="actions">
-        <button type="button" onClick={generate} disabled={working}>
+        <button type="button" className={photo ? undefined : 'primary'} onClick={generate} disabled={working}>
           {working ? 'Rendering…' : photo ? 'Regenerate photo' : 'Generate photo'}
         </button>
-        <button type="button" onClick={download} disabled={!photo}>Download PNG</button>
-        <button type="button" onClick={() => photo && startImport(photo, 'fixture')} disabled={!photo}>
-          Import this photo
+        <button type="button" className={photo ? 'primary' : undefined} onClick={() => photo && startImport(photo, 'fixture')} disabled={!photo}>
+          Import this photo <Icon.Arrow size={16} />
         </button>
+        <button type="button" className="ghost" onClick={download} disabled={!photo}>Download PNG</button>
       </div>
       <div ref={preview} className="fixture-preview" />
     </div>

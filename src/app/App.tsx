@@ -5,12 +5,13 @@ import { PrintView } from './PrintView';
 import { ImportContext, type PendingImport } from './ImportContext';
 import { StoreProvider, useStore } from './StoreContext';
 import { ImportPanel } from './ImportPanel';
+import { Icon } from './ui';
 
 type Tab = 'desk' | 'sheets' | 'import';
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'desk', label: 'Desk' },
-  { id: 'sheets', label: 'Sheets' },
-  { id: 'import', label: 'Import' },
+const TABS: Array<{ id: Tab; label: string; long?: string; icon: typeof Icon.Desk }> = [
+  { id: 'desk', label: 'Desk', icon: Icon.Desk },
+  { id: 'sheets', label: 'Sheets', icon: Icon.Sheet },
+  { id: 'import', label: 'Import', long: ' & review', icon: Icon.Camera },
 ];
 
 function useHash(): string {
@@ -50,33 +51,38 @@ function Shell() {
     bump();
   };
 
+  const go = (t: Tab) => { if (receiptId) window.location.hash = ''; setTab(t); window.scrollTo({ top: 0 }); };
+
   return (
     <ImportContext.Provider value={importCtx}>
-      <header className="app-head">
-        <h1>Paper API</h1>
-        <nav role="tablist" aria-label="Sections">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              type="button"
-              aria-selected={activeTab === t.id}
-              onClick={() => { if (receiptId) window.location.hash = ''; setTab(t.id); }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
+      <header className="topbar">
+        <div className="wrap topbar-inner">
+          <a className="brand" href="#" onClick={(e) => { e.preventDefault(); go('desk'); }}>
+            <span className="brand-mark"><Icon.Logo size={20} /></span>
+            <span className="brand-text">
+              <span className="brand-name">Paper API</span>
+              <span className="brand-sub">Pen-and-paper stocktakes, merged safely</span>
+            </span>
+          </a>
+          <nav className="tabs" role="tablist" aria-label="Sections">
+            {TABS.map((t) => (
+              <button key={t.id} role="tab" type="button" aria-selected={activeTab === t.id} onClick={() => go(t.id)}>
+                <t.icon size={16} />
+                <span>{t.label}{t.long && <span className="tab-label-long">{t.long}</span>}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
       </header>
-      <main>
-        {activeTab === 'desk' && <DeskPanel />}
+      <main className="wrap">
+        {activeTab === 'desk' && <DeskPanel onNavigate={go} />}
         {activeTab === 'sheets' && <SheetsPanel />}
         {/* Always mounted so an in-progress review survives tab switches. */}
         <div hidden={activeTab !== 'import'}><ImportPanel key={resetKey} pending={pending} receiptId={receiptId} /></div>
       </main>
-      <footer className="app-foot">
-        <span>Data lives only in this browser (IndexedDB ‘paper-api’). Reset clears bins, sheets and receipts.</span>
-        <button type="button" onClick={reset}>Reset</button>
+      <footer className="wrap app-foot">
+        <span className="privacy"><Icon.Lock size={15} />Everything stays in this browser (IndexedDB). No accounts, no server, no uploads.</span>
+        <button type="button" className="sm danger-outline" onClick={reset}>Reset demo data</button>
       </footer>
     </ImportContext.Provider>
   );
