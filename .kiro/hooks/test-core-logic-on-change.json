@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test core logic on change",
+      "trigger": "PostFileSave",
+      "description": "Runs npm test with dot reporter when the agent saves a file in core logic paths",
+      "matcher": "src/(domain|store|reader|geometry)/|src/app/review-model\\.ts",
+      "action": {
+        "type": "command",
+        "command": "npm test -- --reporter=dot",
+        "timeout": 180
+      }
+    }
+  ]
+}

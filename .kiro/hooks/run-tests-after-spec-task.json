@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run tests after each spec task",
+      "trigger": "PostTaskExec",
+      "description": "Runs npm test after every spec task finishes. Surfaces output if tests fail.",
+      "action": {
+        "type": "command",
+        "command": "npm run typecheck && npm test 2>&1; exit_code=$?; if [ $exit_code -ne 0 ]; then exit $exit_code; fi",
+        "timeout": 240
+      }
+    }
+  ]
+}

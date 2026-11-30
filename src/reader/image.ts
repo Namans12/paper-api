@@ -1,3 +1,4 @@
+// Image utilities: RGB-to-grayscale conversion, box-filter downscaling, and bilinear sampling.
 import type { RGBA } from '../sheet/raster';
 
 export interface Gray { width: number; height: number; data: Uint8Array }

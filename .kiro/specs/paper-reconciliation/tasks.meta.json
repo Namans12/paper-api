@@ -1,0 +1,271 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Write property test for blank reading (Property 1)": [
+      {
+        "executionId": "c70e87a6-5204-4e8f-9b16-78a1e5e3a1ec",
+        "chatSessionId": "sess_70d2c3d2-14af-4b8d-99c7-07c9462eef23",
+        "timestamp": 1796032383621
+      },
+      {
+        "executionId": "c70e87a6-5204-4e8f-9b16-78a1e5e3a1ec",
+        "chatSessionId": "sess_70d2c3d2-14af-4b8d-99c7-07c9462eef23",
+        "timestamp": 1796032486866
+      }
+    ],
+    "1. Create `src/domain/reconcile.property.test.ts` with Properties 1–3": [
+      {
+        "executionId": "c70e87a6-5204-4e8f-9b16-78a1e5e3a1ec",
+        "chatSessionId": "sess_70d2c3d2-14af-4b8d-99c7-07c9462eef23",
+        "timestamp": 1796032486900
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033010016
+      }
+    ],
+    "1.2 Write property test for agreement mark (Property 2)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032911812
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032919083
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032994443
+      }
+    ],
+    "1.3 Write property test for clean-edit classification and resolution (Property 3)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032911851
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032922799
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033009960
+      }
+    ],
+    "2.1 Write property test for conflict classification and resolution (Property 4)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032911876
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033026229
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033078431
+      }
+    ],
+    "2.2 Write property test for ambiguous marks unresolved without correction (Property 5)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032911902
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033094132
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033203718
+      }
+    ],
+    "2.3 Write property test for correction equivalence (Property 6)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032911929
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033097433
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033219386
+      }
+    ],
+    "3. Checkpoint — domain property tests complete": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032911968
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033235952
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033256185
+      }
+    ],
+    "4.1 Write property test for canConfirm blocks until all rows resolved (Property 7)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032911994
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033271998
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033337750
+      }
+    ],
+    "4.2 Write property test for refreshAfterStale (Property 12)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032912017
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033354047
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033736791
+      }
+    ],
+    "5.1 Write property test for stale desk edit aborts confirmation (Property 8)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032912042
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033357704
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033754365
+      }
+    ],
+    "5.2 Write property test for one receipt per sheet (Property 9)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032912064
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033772431
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033881440
+      }
+    ],
+    "5.3 Write property test for applied rows increment revision by exactly one (Property 10)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032912087
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033777793
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033899298
+      }
+    ],
+    "5.4 Write property test for receipt records every sheet row (Property 11)": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032912113
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033783047
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033918221
+      }
+    ],
+    "6. Final checkpoint — all property tests pass": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796032912136
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033937229
+      },
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033980626
+      }
+    ],
+    "2. Add Properties 4–6 to `src/domain/reconcile.property.test.ts`": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033219428
+      }
+    ],
+    "4. Create `src/app/review-model.property.test.ts` with Properties 7 and 12": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033736841
+      }
+    ],
+    "5. Extend `src/store/db.property.test.ts` with Properties 8–11": [
+      {
+        "executionId": "6bccc601-60f1-4421-8fd4-522a38019f5f",
+        "chatSessionId": "sess_3ede31d5-3527-4482-bbac-df39f0a54e2e",
+        "timestamp": 1796033918286
+      }
+    ]
+  }
+}

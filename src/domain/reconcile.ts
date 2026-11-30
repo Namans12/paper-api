@@ -17,6 +17,7 @@ function classifyReading(input: RowInput, reading: Reading): RowClass {
       return 'no-observation';
     case 'mark':
       if (reading.status === input.desk) return 'agreement';
+      // conflict only when the desk status changed after the paper was printed
       return input.deskRev === input.printedRev ? 'clean-edit' : 'conflict';
   }
 }

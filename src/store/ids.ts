@@ -1,3 +1,4 @@
+// Generates random, URL-safe sheet IDs using a reduced alphabet that avoids ambiguous characters.
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 
 export function newSheetId(): string {

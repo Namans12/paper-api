@@ -1,3 +1,5 @@
+// Maps four point-pairs to a perspective transform and applies it to arbitrary points.
+
 export type Pt = [number, number];
 
 /** Solves the 8x8 DLT system (Gaussian elimination, partial pivoting). Row-major 3x3 with H[8] = 1. */
