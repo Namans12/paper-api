@@ -6,6 +6,8 @@ import { ImportContext, type PendingImport } from './ImportContext';
 import { StoreProvider, useStore } from './StoreContext';
 import { ImportPanel } from './ImportPanel';
 import { Icon } from './ui';
+import { safeDecode } from './hash';
+import { Welcome, useWelcomeGate } from './Welcome';
 
 type Tab = 'desk' | 'sheets' | 'import';
 const TABS: Array<{ id: Tab; label: string; long?: string; icon: typeof Icon.Desk }> = [
@@ -64,6 +66,7 @@ function Shell() {
               <span className="brand-sub">Pen-and-paper stocktakes, merged safely</span>
             </span>
           </a>
+          <a className="about-link" href="#/welcome" title="About Paper API" aria-label="About Paper API"><Icon.Ghost size={16} /><span>About</span></a>
           <nav className="tabs" role="tablist" aria-label="Sections">
             {TABS.map((t) => (
               <button key={t.id} role="tab" type="button" aria-selected={activeTab === t.id} onClick={() => go(t.id)}>
@@ -91,9 +94,13 @@ function Shell() {
 export function App() {
   const hash = useHash();
   const print = /^#\/print\/(.+)$/.exec(hash);
+  const printId = print ? safeDecode(print[1]) : null;
+  const welcome = useWelcomeGate(hash);
   return (
     <StoreProvider>
-      {print ? <PrintView sheetId={decodeURIComponent(print[1])} /> : <Shell />}
+      {print
+        ? printId === null ? <p className="status-msg">Sheet not found in this browser.</p> : <PrintView sheetId={printId} />
+        : welcome.show ? <Welcome onOpen={welcome.open} /> : <Shell />}
     </StoreProvider>
   );
 }
