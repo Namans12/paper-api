@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Receipt } from '../domain/types';
 import { readSheet, type ReadFailure } from '../reader/read';
 import { fileToRGBA } from './canvas';
+import { safeDecode } from './hash';
 import type { PendingImport } from './ImportContext';
 import { isFixtureFileName } from './review-model';
 import { ReceiptView } from './ReceiptView';
@@ -24,11 +25,13 @@ type Phase =
   | { kind: 'review'; input: ReviewInput; key: number }
   | { kind: 'receipt'; receipt: Receipt; already: boolean; fixture: boolean };
 
-export function ReceiptRoute({ sheetId }: { sheetId: string }) {
+/** `sheetId` is null when the hash held a malformed escape: treat it as "no receipt". */
+export function ReceiptRoute({ sheetId }: { sheetId: string | null }) {
   const { store } = useStore();
-  const [receipt, setReceipt] = useState<Receipt | null | undefined>(undefined);
+  const [receipt, setReceipt] = useState<Receipt | null | undefined>(sheetId === null ? null : undefined);
   useEffect(() => {
     let live = true;
+    if (sheetId === null) { setReceipt(null); return; }
     setReceipt(undefined);
     store.getReceipt(sheetId).then((r) => { if (live) setReceipt(r ?? null); });
     return () => { live = false; };
@@ -98,7 +101,7 @@ export function ImportPanel({ pending, receiptId }: { pending: PendingImport | n
 
   return (
     <>
-    {receiptId && <ReceiptRoute sheetId={decodeURIComponent(receiptId)} />}
+    {receiptId && <ReceiptRoute sheetId={safeDecode(receiptId)} />}
     <section aria-labelledby="import-h" hidden={!!receiptId}>
       <div className="panel-head">
         <div>

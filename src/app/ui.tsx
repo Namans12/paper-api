@@ -35,6 +35,7 @@ export const Icon = {
   Arrow: (p: IconProps) => (<Svg {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>),
   Upload: (p: IconProps) => (<Svg {...p}><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v4h16v-4" /></Svg>),
   Close: (p: IconProps) => (<Svg {...p}><path d="M6 6l12 12M18 6L6 18" /></Svg>),
+  Ghost: (p: IconProps) => (<Svg {...p}><path d="M5 20V9a7 7 0 0 1 14 0v11l-2.3-1.6L14.3 20 12 18.4 9.7 20l-2.4-1.6z" /><path d="M9.5 10.5v1M14.5 10.5v1" /></Svg>),
   Lock: (p: IconProps) => (<Svg {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Svg>),
 };
 
