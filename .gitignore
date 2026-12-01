@@ -13,3 +13,6 @@ captures/**/answers.json
 KIROWEEN_PLAN.md
 docs/superpowers/
 KIRO_SETUP.md
+
+# Generated print pack working files (regenerate: npx tsx scripts/print-pack.tsx)
+print-pack/
