@@ -582,3 +582,72 @@ describe('Property 10: Applied rows increment bin revision by exactly one; non-a
     );
   });
 });
+
+// Feature: try-sample-sheet, Property 2: insertSheet round-trip
+describe('Property 2: insertSheet round-trip', () => {
+  const sheetId = fc.stringMatching(/^[a-z0-9]{10}$/);
+  const issuedAt = fc.date({ min: new Date('2000-01-01'), max: new Date('2099-12-31') }).map((d) => d.toISOString());
+  const issuedRow = fc.record({
+    binId: fc.string({ minLength: 1, maxLength: 20 }),
+    label: fc.string({ minLength: 0, maxLength: 50 }),
+    printedStatus: fc.constantFrom<Status>(...STATUSES),
+    printedRev: fc.integer({ min: 1, max: 9999 }),
+  });
+  const sheet = fc.record({
+    id: sheetId,
+    layout: fc.constant('stocktake-v1' as const),
+    issuedAt,
+    rows: fc.array(issuedRow, { minLength: 1, maxLength: 10 }),
+  });
+
+  it('insertSheet then getSheet deep-equals the original sheet', async () => {
+    await fc.assert(
+      fc.asyncProperty(sheet, async (s) => {
+        const store = await openStore(crypto.randomUUID());
+        try {
+          await store.insertSheet(s);
+          const fetched = await store.getSheet(s.id);
+          expect(fetched).toEqual(s);
+        } finally {
+          store.close();
+        }
+      }),
+      { numRuns: 50 },
+    );
+  });
+});
+
+// Feature: try-sample-sheet, Property 3: insertSheet duplicate rejection with no overwrite
+describe('Property 3: insertSheet duplicate rejection with no overwrite', () => {
+  const sheetId = fc.stringMatching(/^[a-z0-9]{10}$/);
+  const issuedAt = fc.date({ min: new Date('2000-01-01'), max: new Date('2099-12-31') }).map((d) => d.toISOString());
+  const issuedRow = fc.record({
+    binId: fc.string({ minLength: 1, maxLength: 20 }),
+    label: fc.string({ minLength: 0, maxLength: 50 }),
+    printedStatus: fc.constantFrom<Status>(...STATUSES),
+    printedRev: fc.integer({ min: 1, max: 9999 }),
+  });
+  const sheet = fc.record({
+    id: sheetId,
+    layout: fc.constant('stocktake-v1' as const),
+    issuedAt,
+    rows: fc.array(issuedRow, { minLength: 1, maxLength: 10 }),
+  });
+
+  it('second insertSheet throws and the original sheet is unchanged', async () => {
+    await fc.assert(
+      fc.asyncProperty(sheet, async (s) => {
+        const store = await openStore(crypto.randomUUID());
+        try {
+          await store.insertSheet(s);
+          await expect(store.insertSheet(s)).rejects.toThrow();
+          const fetched = await store.getSheet(s.id);
+          expect(fetched).toEqual(s);
+        } finally {
+          store.close();
+        }
+      }),
+      { numRuns: 50 },
+    );
+  });
+});

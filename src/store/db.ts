@@ -29,6 +29,7 @@ export type ConfirmResult =
   | { kind: 'stale'; binIds: string[] } | { kind: 'unresolved'; binIds: string[] }
   | { kind: 'unknown-sheet' } | { kind: 'mismatch' };
 export interface Store {
+  name: string;
   listBins(): Promise<Bin[]>;
   setBinStatus(binId: string, status: Status): Promise<Bin>;
   issueSheet(): Promise<Sheet>;
@@ -37,6 +38,7 @@ export interface Store {
   getReceipt(sheetId: string): Promise<Receipt | undefined>;
   prepareReview(sheetId: string, readings: Reading[]): Promise<PrepareResult>;
   confirm(req: ConfirmRequest): Promise<ConfirmResult>;
+  insertSheet(sheet: Sheet): Promise<void>;
   reset(): Promise<void>;
   close(): void;
 }
@@ -153,6 +155,8 @@ export async function openStore(name: string = DB_NAME): Promise<Store> {
   }
 
   return {
+    name: name ?? DB_NAME,
+
     listBins: sortedBins,
 
     async setBinStatus(binId, status) {
@@ -223,6 +227,13 @@ export async function openStore(name: string = DB_NAME): Promise<Store> {
     },
 
     confirm,
+
+    async insertSheet(sheet: Sheet) {
+      const tx = db.transaction('sheets', 'readwrite');
+      tx.done.catch(() => {}); // suppress the AbortError that idb fires when add() throws ConstraintError
+      await tx.store.add(sheet);
+      await tx.done;
+    },
 
     async reset() {
       const now = new Date().toISOString();

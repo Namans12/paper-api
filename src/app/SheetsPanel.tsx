@@ -4,7 +4,7 @@ import { useStore } from './StoreContext';
 import { FixtureMaker } from './FixtureMaker';
 import { Icon, when } from './ui';
 
-export function SheetsPanel() {
+export function SheetsPanel({ hidePrint }: { hidePrint?: boolean }) {
   const { store, version, bump } = useStore();
   const [rows, setRows] = useState<Array<{ sheet: Sheet; receipt?: Receipt }>>([]);
   const [makingFor, setMakingFor] = useState<Sheet | null>(null);
@@ -66,9 +66,11 @@ export function SheetsPanel() {
               </div>
               <div className="meta">{sheet.rows.length} bins on this sheet</div>
               <div className="actions">
-                <button type="button" className="sm" onClick={() => window.open(`#/print/${sheet.id}`, '_blank')}>
-                  <Icon.Printer size={15} /> Print
-                </button>
+                {!hidePrint && (
+                  <button type="button" className="sm" onClick={() => window.open(`#/print/${sheet.id}`, '_blank')}>
+                    <Icon.Printer size={15} /> Print
+                  </button>
+                )}
                 <button type="button" className="sm" onClick={() => setMakingFor(sheet)} aria-pressed={makingFor?.id === sheet.id}>
                   <Icon.Flask size={15} /> Make FIXTURE photo
                 </button>

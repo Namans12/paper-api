@@ -5,6 +5,7 @@ import { PrintView } from './PrintView';
 import { ImportContext, type PendingImport } from './ImportContext';
 import { StoreProvider, useStore } from './StoreContext';
 import { ImportPanel } from './ImportPanel';
+import { runSample } from './SampleRunner';
 import { Icon } from './ui';
 
 type Tab = 'desk' | 'sheets' | 'import';
@@ -24,12 +25,19 @@ function useHash(): string {
   return hash;
 }
 
-function Shell() {
-  const { store, bump } = useStore();
+interface ShellProps {
+  onTrySample: () => void;
+  onLeaveSample: () => void;
+}
+
+function Shell({ onTrySample, onLeaveSample }: ShellProps) {
+  const { store, bump, isSample } = useStore();
   const hash = useHash();
   const [tab, setTab] = useState<Tab>('desk');
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  const [sampleLoading, setSampleLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const counter = useRef(0);
 
   const startImport = useCallback((img: PendingImport['img'], source: PendingImport['source']) => {
@@ -38,6 +46,14 @@ function Shell() {
     setTab('import');
   }, []);
   const importCtx = useMemo(() => ({ startImport }), [startImport]);
+
+  useEffect(() => {
+    if (!isSample) return;
+    setSampleLoading(true);
+    runSample(store, startImport)
+      .catch((e) => setError(String(e)))
+      .finally(() => setSampleLoading(false));
+  }, [isSample, store]); // store is stable for the lifetime of this Shell mount
 
   const receiptId = /^#\/receipt\/(.+)$/.exec(hash)?.[1];
   const activeTab: Tab = receiptId ? 'import' : tab;
@@ -75,8 +91,19 @@ function Shell() {
         </div>
       </header>
       <main className="wrap">
-        {activeTab === 'desk' && <DeskPanel onNavigate={go} />}
-        {activeTab === 'sheets' && <SheetsPanel />}
+        {isSample && (
+          <div className="banner banner-info sample-banner" role="status" style={{ marginBottom: '1rem' }}>
+            <span>Sample mode: separate demo data, your own data is untouched</span>
+            <button type="button" onClick={onLeaveSample}>Leave sample</button>
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="banner banner-danger" style={{ marginBottom: '1rem' }}>
+            <Icon.Alert size={18} /><span>{error}</span>
+          </p>
+        )}
+        {activeTab === 'desk' && <DeskPanel onNavigate={go} onTrySample={onTrySample} sampleLoading={sampleLoading} />}
+        {activeTab === 'sheets' && <SheetsPanel hidePrint={isSample} />}
         {/* Always mounted so an in-progress review survives tab switches. */}
         <div hidden={activeTab !== 'import'}><ImportPanel key={resetKey} pending={pending} receiptId={receiptId} /></div>
       </main>
@@ -88,12 +115,41 @@ function Shell() {
   );
 }
 
+function clearHashIfNeeded() {
+  if (window.location.hash.startsWith('#/receipt/') || window.location.hash.startsWith('#/print/')) {
+    window.location.hash = '';
+  }
+}
+
 export function App() {
   const hash = useHash();
+  const [sampleKey, setSampleKey] = useState(0);
+
+  const startSample = useCallback(() => {
+    clearHashIfNeeded();
+    setSampleKey((k) => k + 1);
+  }, []);
+
+  const leaveSample = useCallback(() => {
+    clearHashIfNeeded();
+    setSampleKey(0);
+  }, []);
+
+  const isSample = sampleKey > 0;
   const print = /^#\/print\/(.+)$/.exec(hash);
+
   return (
-    <StoreProvider>
-      {print ? <PrintView sheetId={decodeURIComponent(print[1])} /> : <Shell />}
+    <StoreProvider dbName={isSample ? 'paper-api-sample' : undefined}>
+      {print
+        ? <PrintView sheetId={decodeURIComponent(print[1])} />
+        : (
+          <Shell
+            key={sampleKey === 0 ? 'real' : `sample-${sampleKey}`}
+            onTrySample={startSample}
+            onLeaveSample={leaveSample}
+          />
+        )
+      }
     </StoreProvider>
   );
 }

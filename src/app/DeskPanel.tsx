@@ -17,7 +17,7 @@ function splitLabel(label: string): { num: string; name: string } {
   return m ? { num: m[1], name: m[2] } : { num: '', name: label };
 }
 
-export function DeskPanel({ onNavigate }: { onNavigate?: (t: Tab) => void }) {
+export function DeskPanel({ onNavigate, onTrySample, sampleLoading }: { onNavigate?: (t: Tab) => void; onTrySample?: () => void; sampleLoading?: boolean }) {
   const { store, version, bump } = useStore();
   const [bins, setBins] = useState<Bin[]>([]);
   const [flash, setFlash] = useState<string | null>(null);
@@ -61,7 +61,11 @@ export function DeskPanel({ onNavigate }: { onNavigate?: (t: Tab) => void }) {
             <button type="button" className="primary" onClick={() => onNavigate('sheets')}>
               Start with a sheet <Icon.Arrow size={16} />
             </button>
-            <span className="muted">No printer? Make a FIXTURE photo on the Sheets tab.</span>
+            {onTrySample && (
+              <button type="button" onClick={onTrySample} disabled={sampleLoading}>
+                {sampleLoading ? 'Setting up…' : 'Try a sample sheet'}
+              </button>
+            )}
           </div>
         )}
       </section>

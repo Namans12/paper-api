@@ -1,0 +1,107 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add `name` property and `insertSheet` method to the store, and extend the property test suite": [
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796156234151
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796156239853
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796156987911
+      }
+    ],
+    "2. Update `StoreContext` to accept a `dbName` prop and expose `isSample`": [
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796156234198
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796157004413
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796167058071
+      }
+    ],
+    "3. Create `SampleRunner.ts` and example-based tests (Tests 1–3)": [
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796156234245
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796167074486
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796167286685
+      }
+    ],
+    "4. Wire `App.tsx`, `DeskPanel.tsx`, `SheetsPanel.tsx`, and sample banner": [
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796156234298
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796167304051
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796167631249
+      }
+    ],
+    "5. Add cross-store isolation test (Test 4) to `src/app/sample.test.ts`": [
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796156234331
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796167648953
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796167736785
+      }
+    ],
+    "6. Final checkpoint — ensure all tests pass": [
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796156234376
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796167741638
+      },
+      {
+        "executionId": "61c141ff-a048-49c7-b07f-d3fa5369878c",
+        "chatSessionId": "sess_0dd23055-7c4c-49fa-be42-8291cfb8e3d2",
+        "timestamp": 1796168044732
+      }
+    ]
+  }
+}
