@@ -5,13 +5,6 @@ import { Icon, sourceWords, when } from './ui';
 
 type Tab = 'desk' | 'sheets' | 'import';
 
-const STEPS = [
-  { icon: Icon.Printer, title: 'Issue & print', text: 'A sheet snapshots every bin and its revision at print time.' },
-  { icon: Icon.Pen, title: 'Mark with a pen', text: 'Volunteers tick one box per bin. No app, no login.' },
-  { icon: Icon.Camera, title: 'Photograph it', text: 'The browser reads the marks. Unclear rows are flagged, never guessed.' },
-  { icon: Icon.Check, title: 'Review & apply', text: 'Conflicts with desk edits go to a person. One receipt per sheet.' },
-];
-
 function splitLabel(label: string): { num: string; name: string } {
   const m = /^(Bin \d+)\s*·\s*(.+)$/.exec(label);
   return m ? { num: m[1], name: m[2] } : { num: '', name: label };
@@ -40,31 +33,27 @@ export function DeskPanel({ onNavigate, onTrySample, sampleLoading }: { onNaviga
 
   return (
     <div className="stack">
-      <section className="card hero" aria-labelledby="hero-h">
-        <p className="eyebrow">How it works</p>
-        <h2 id="hero-h">Paper stocktakes that never silently overwrite the live record.</h2>
-        <p className="lede">
-          Print a sheet, let volunteers mark it with a pen, photograph it, and merge the marks back. If the desk
-          changed a bin while the paper was out, a person decides.
-        </p>
-        <ol className="steps">
-          {STEPS.map((s) => (
-            <li key={s.title}>
-              <span className="step-icon"><s.icon size={18} /></span>
-              <strong>{s.title}</strong>
-              <span>{s.text}</span>
-            </li>
-          ))}
-        </ol>
+      <section className="card hero" aria-labelledby="hero-h" data-reveal="">
+        <div className="hero-text">
+          <p className="eyebrow">How it works</p>
+          <h2 id="hero-h">Print a sheet, mark it with a pen, photograph it.</h2>
+          <p className="lede">
+            Marks merge back into the desk record. If the desk changed a bin while the paper was out, a person
+            decides. <a href="#/welcome">More about Paper API</a>
+          </p>
+        </div>
         {onNavigate && (
           <div className="hero-cta">
             <button type="button" className="primary" onClick={() => onNavigate('sheets')}>
               Start with a sheet <Icon.Arrow size={16} />
             </button>
-            {onTrySample && (
-              <button type="button" onClick={onTrySample} disabled={sampleLoading}>
-                {sampleLoading ? 'Setting up…' : 'Try a sample sheet'}
-              </button>
+            {onTrySample && (sampleLoading
+              ? (
+                <span className="setup-status" role="status" aria-live="polite">
+                  <span className="spinner sm" aria-hidden="true" />Setting up the sample sheet…
+                </span>
+              )
+              : <button type="button" onClick={onTrySample}>Try a sample sheet</button>
             )}
           </div>
         )}
@@ -80,7 +69,7 @@ export function DeskPanel({ onNavigate, onTrySample, sampleLoading }: { onNaviga
             </p>
           </div>
         </div>
-        <div className="card table-card">
+        <div className="card table-card" data-reveal="">
           <table className="rtable">
             <thead>
               <tr><th>Bin</th><th>Status</th><th>Revision</th><th>Last change</th><th>Updated</th></tr>
@@ -92,14 +81,17 @@ export function DeskPanel({ onNavigate, onTrySample, sampleLoading }: { onNaviga
                   <tr key={b.id} className={flash === b.id ? 'flash' : undefined}>
                     <td className="cell-title"><span className="bin-num">{num}</span><span className="bin-name">{name}</span></td>
                     <td data-label="Status">
-                      <select
-                        className={`status-select st-${b.status}`}
-                        aria-label={`Status of ${b.label}`}
-                        value={b.status}
-                        onChange={(e) => change(b, e.target.value as Status)}
-                      >
-                        {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-                      </select>
+                      <span className={`select-wrap st-${b.status}`}>
+                        <select
+                          className={`status-select st-${b.status}`}
+                          aria-label={`Status of ${b.label}`}
+                          value={b.status}
+                          onChange={(e) => change(b, e.target.value as Status)}
+                        >
+                          {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+                        </select>
+                        <Icon.Chevron size={14} />
+                      </span>
                     </td>
                     <td data-label="Revision"><span className="rev">r{b.rev}</span></td>
                     <td data-label="Last change"><span>{sourceWords(b.source)}</span></td>

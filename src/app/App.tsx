@@ -9,6 +9,7 @@ import { runSample } from './SampleRunner';
 import { Icon } from './ui';
 import { safeDecode } from './hash';
 import { Welcome, useWelcomeGate } from './Welcome';
+import { useScrollReveal } from './reveal';
 
 type Tab = 'desk' | 'sheets' | 'import';
 const TABS: Array<{ id: Tab; label: string; long?: string; icon: typeof Icon.Desk }> = [
@@ -16,6 +17,9 @@ const TABS: Array<{ id: Tab; label: string; long?: string; icon: typeof Icon.Des
   { id: 'sheets', label: 'Sheets', icon: Icon.Sheet },
   { id: 'import', label: 'Import', long: ' & review', icon: Icon.Camera },
 ];
+
+/** Exact wording is relied on by docs; the part before the colon is shown as the banner's label. */
+const SAMPLE_NOTE = 'Sample mode: separate demo data, your own data is untouched';
 
 function useHash(): string {
   const [hash, setHash] = useState(window.location.hash);
@@ -95,9 +99,10 @@ function Shell({ onTrySample, onLeaveSample }: ShellProps) {
       </header>
       <main className="wrap">
         {isSample && (
-          <div className="banner banner-info sample-banner" role="status" style={{ marginBottom: '1rem' }}>
-            <span>Sample mode: separate demo data, your own data is untouched</span>
-            <button type="button" onClick={onLeaveSample}>Leave sample</button>
+          <div className="sample-banner" role="status">
+            <span className="sample-banner-icon" aria-hidden="true"><Icon.Flask size={18} /></span>
+            <span className="sample-banner-text"><strong>{SAMPLE_NOTE.split(':')[0]}:</strong>{SAMPLE_NOTE.slice(SAMPLE_NOTE.indexOf(':') + 1)}</span>
+            <button type="button" className="sm sample-leave" onClick={onLeaveSample}><Icon.Close size={15} />Leave sample</button>
           </div>
         )}
         {error && (
@@ -142,6 +147,7 @@ export function App() {
   const print = /^#\/print\/(.+)$/.exec(hash);
   const printId = print ? safeDecode(print[1]) : null;
   const welcome = useWelcomeGate(hash);
+  useScrollReveal();
   const trySampleFromWelcome = useCallback(() => { welcome.open(); startSample(); }, [welcome, startSample]);
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { STATUSES, STATUS_LABEL, type Receipt, type Reading } from '../domain/types';
 import type { ReviewRow } from '../store/db';
 import type { RGBA } from '../sheet/raster';
@@ -57,7 +57,7 @@ const SUMMARY: Record<Badge, string> = {
   Unchanged: 'unchanged', Agrees: 'agreeing', Deferred: 'deferred', 'Kept desk': 'kept desk',
 };
 
-function Card({ row, crop, fixture, busy, onDecide }: { row: ReviewRowState; crop: HTMLCanvasElement; fixture: boolean; busy: boolean; onDecide: (d: ReviewRowState['decision']) => void }) {
+function Card({ row, crop, fixture, busy, index, onDecide }: { row: ReviewRowState; crop: HTMLCanvasElement; fixture: boolean; busy: boolean; index: number; onDecide: (d: ReviewRowState['decision']) => void }) {
   const { resolution, badge } = rowView(row);
   const { decision, observed, input } = row;
   const needsReadingRow = observed.kind === 'double' || observed.kind === 'uncertain';
@@ -74,9 +74,10 @@ function Card({ row, crop, fixture, busy, onDecide }: { row: ReviewRowState; cro
   const hasActions = cls === 'conflict' || cls === 'clean-edit' || cls === 'needs-reading' || needsReadingRow;
   const { num, name } = (() => { const m = /^(Bin \d+)\s*·\s*(.+)$/.exec(row.label); return m ? { num: m[1], name: m[2] } : { num: '', name: row.label }; })();
   return (
-    <article className={`card review-card cls-${cls}${open ? ' open' : ''}`} aria-label={row.label}>
+    <article id={cardId(row.binId)} className={`card review-card cls-${cls}${open ? ' open' : ''}`} aria-label={row.label}
+      data-reveal="" style={{ '--d': Math.min(index, 3) } as CSSProperties}>
       <div className="rc-head">
-        <h3><span><span className="bin-num">{num}</span>{name}</span></h3>
+        <h3><span className="bin-num">{num}</span><span>{name}</span></h3>
         <span className={`chip ${BADGE_CHIP[badge]}`}>{open ? <Icon.Alert size={14} /> : <Icon.Check size={14} />}{badge}</span>
       </div>
       {row.staleNotice && <p role="alert" className="banner banner-warn" style={{ marginBottom: '.85rem' }}><Icon.Alert size={18} /><span>{row.staleNotice}</span></p>}
@@ -104,10 +105,27 @@ function Card({ row, crop, fixture, busy, onDecide }: { row: ReviewRowState; cro
         </dl>
       </div>
       {cls === 'conflict' && open && (
-        <p className="explain"><Icon.Alert size={16} /><span>The desk changed this bin after the sheet was printed, and the paper says something else. Choose which one is true, or send someone to check.</span></p>
+        <div className="explain danger">
+          <Icon.Alert size={18} />
+          <div>
+            <strong>Desk and paper disagree</strong>
+            <ol className="explain-trail">
+              <li><span>Printed</span><b>{STATUS_LABEL[input.printed]}</b></li>
+              <li><span>Desk changed it to</span><b>{STATUS_LABEL[input.desk]}</b></li>
+              <li><span>Paper says</span><b>{readingWords(observed)}</b></li>
+            </ol>
+            <p>Choose which one is true, or defer it so someone checks the bin.</p>
+          </div>
+        </div>
       )}
       {needsReadingRow && !decision.reading && decision.choice !== 'defer' && (
-        <p className="explain warn"><Icon.Alert size={16} /><span>The reader won’t guess. Look at the photo and say what the volunteer meant, or defer it.</span></p>
+        <div className="explain warn">
+          <Icon.Alert size={18} />
+          <div>
+            <strong>{observed.kind === 'double' ? 'Two boxes are marked' : 'The mark is unclear'}</strong>
+            <p>The reader won’t guess. Look at the photo and say what the volunteer meant, or defer it.</p>
+          </div>
+        </div>
       )}
       {hasActions && (
         <div className="decisions">
@@ -140,8 +158,55 @@ function Card({ row, crop, fixture, busy, onDecide }: { row: ReviewRowState; cro
   );
 }
 
+const cardId = (binId: string) => `rc-${binId}`;
+
+/** Scrolls a review card into view and moves focus to its first decision button. */
+function jumpTo(binId: string) {
+  const el = document.getElementById(cardId(binId));
+  if (!el) return;
+  const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+  el.querySelector<HTMLButtonElement>('.seg button')?.focus({ preventScroll: true });
+}
+
+/** Sample mode only: a short, dismissible walkthrough of the bundled sheet. Ticks itself off as rows are decided. */
+function SampleGuide({ rows, ready, onClose }: { rows: ReviewRowState[]; ready: boolean; onClose: () => void }) {
+  const row = (n: number) => rows.find((r) => r.label.startsWith(`Bin ${n} `) || r.label.startsWith(`Bin ${n}·`));
+  const decided = (n: number) => { const r = row(n); return !!r && rowView(r).resolution.state === 'resolved'; };
+  const steps = [
+    { done: decided(4), bin: row(4)?.binId, text: <>Decide the <b>Bin 4</b> conflict: the desk and the paper disagree.</> },
+    { done: decided(6), bin: row(6)?.binId, text: <>Say what <b>Bin 6</b> means: two boxes are marked.</> },
+    { done: false, bin: undefined, text: <>Press <b>Apply reviewed changes</b> to get the receipt.</> },
+  ];
+  const current = steps.findIndex((s) => !s.done);
+  return (
+    <aside className="guide" aria-labelledby="guide-h">
+      <div className="guide-head">
+        <span className="guide-icon" aria-hidden="true"><Icon.Sparkle size={16} /></span>
+        <h3 id="guide-h">Try this</h3>
+        <button type="button" className="ghost icon-btn" aria-label="Dismiss the guide" onClick={onClose}><Icon.Close size={16} /></button>
+      </div>
+      <ol className="guide-steps">
+        {steps.map((s, i) => (
+          <li key={i} className={s.done ? 'done' : i === current || (i === 2 && ready) ? 'current' : undefined}>
+            <span className="guide-n" aria-hidden="true">{s.done ? <Icon.Check size={13} /> : i + 1}</span>
+            <span>
+              {s.text}
+              {s.done && <span className="sr-only"> (done)</span>}
+              {s.bin && !s.done && (
+                <button type="button" className="link-btn" onClick={() => jumpTo(s.bin!)}>Show me <Icon.Arrow size={13} /></button>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </aside>
+  );
+}
+
 export function ReviewScreen({ input, onReceipt }: { input: ReviewInput; onReceipt: (r: Receipt, already: boolean) => void }) {
-  const { store, bump } = useStore();
+  const { store, bump, isSample } = useStore();
+  const [guideOpen, setGuideOpen] = useState(true);
   const [state, setState] = useState<ReviewState>(() => initReview(input.sheetId, input.rows, input.readings));
   const [banner, setBanner] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -192,6 +257,7 @@ export function ReviewScreen({ input, onReceipt }: { input: ReviewInput; onRecei
   };
 
   const total = state.rows.length;
+  const firstOpen = ordered.find((r) => rowView(r).resolution.state === 'unresolved');
   const done = total - needDecision;
   const counts = state.rows.reduce<Record<string, number>>((acc, r) => {
     const b = rowView(r).badge;
@@ -201,7 +267,7 @@ export function ReviewScreen({ input, onReceipt }: { input: ReviewInput; onRecei
 
   return (
     <section aria-labelledby="review-h">
-      <div className="review-head">
+      <div className="review-head" data-reveal="">
         <div>
           <p className="eyebrow">Review before anything changes</p>
           <h2 id="review-h">Sheet <code>{input.sheetId}</code> {input.fixture && <FixtureTag />}</h2>
@@ -214,19 +280,30 @@ export function ReviewScreen({ input, onReceipt }: { input: ReviewInput; onRecei
       </div>
       {banner && <p role="alert" className="banner banner-warn" style={{ marginBottom: '1rem' }}><Icon.Alert size={18} /><span>{banner}</span></p>}
       {error && <p role="alert" className="banner banner-danger" style={{ marginBottom: '1rem' }}><Icon.Alert size={18} /><span>{error}</span></p>}
+      {isSample && guideOpen && <SampleGuide rows={state.rows} ready={ok} onClose={() => setGuideOpen(false)} />}
       <div className="review-list">
-        {ordered.map((r) => (
-          <Card key={r.binId} row={r} crop={crops.get(r.binId)!} fixture={input.fixture} busy={busy} onDecide={(d) => { setBanner(null); setState((s) => decide(s, r.binId, d)); }} />
+        {ordered.map((r, i) => (
+          <Card key={r.binId} index={i} row={r} crop={crops.get(r.binId)!} fixture={input.fixture} busy={busy} onDecide={(d) => { setBanner(null); setState((s) => decide(s, r.binId, d)); }} />
         ))}
       </div>
       <div className="confirm-bar">
         <div className="confirm-inner">
-          <div className="progress">
-            <span className="progress-text" aria-live="polite">{ok ? 'All rows reviewed. Ready to apply.' : `${needDecision} row${needDecision === 1 ? '' : 's'} need${needDecision === 1 ? 's' : ''} your decision`}</span>
-            <span className="progress-bar" aria-hidden="true"><span style={{ width: `${(done / total) * 100}%` }} /></span>
+          <div className={`progress${ok ? ' done' : ''}`}>
+            <span className="progress-text" aria-live="polite">
+              {ok
+                ? <><Icon.Check size={16} />All rows reviewed. Ready to apply.</>
+                : <><span className="progress-count">{needDecision}</span>{`row${needDecision === 1 ? '' : 's'} need${needDecision === 1 ? 's' : ''} your decision`}</>}
+            </span>
+            <span className="progress-meta">
+              <span className="progress-bar" aria-hidden="true"><span style={{ width: `${(done / total) * 100}%` }} /></span>
+              <span className="progress-frac">{done}/{total} reviewed</span>
+              {!ok && firstOpen && (
+                <button type="button" className="link-btn" onClick={() => jumpTo(firstOpen.binId)}>Next <Icon.Arrow size={13} /></button>
+              )}
+            </span>
           </div>
           <button type="button" className="primary lg" disabled={!ok || busy} onClick={confirm}>
-            {busy ? 'Applying…' : 'Apply reviewed changes'} {!busy && <Icon.Check size={17} />}
+            {busy ? <><span className="spinner sm" aria-hidden="true" />Applying…</> : <>Apply reviewed changes <Icon.Check size={17} /></>}
           </button>
         </div>
       </div>

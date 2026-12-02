@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { Receipt, Sheet } from '../domain/types';
 import { useStore } from './StoreContext';
 import { FixtureMaker } from './FixtureMaker';
@@ -45,7 +45,7 @@ export function SheetsPanel({ hidePrint }: { hidePrint?: boolean }) {
       </div>
 
       {rows.length === 0 ? (
-        <div className="empty">
+        <div className="empty" data-reveal="">
           <span className="empty-icon"><Icon.Sheet size={26} /></span>
           <strong>No sheets yet</strong>
           <p>Issue a sheet to snapshot the desk record and print it.</p>
@@ -53,8 +53,9 @@ export function SheetsPanel({ hidePrint }: { hidePrint?: boolean }) {
         </div>
       ) : (
         <div className="sheet-grid">
-          {rows.map(({ sheet, receipt }) => (
-            <article key={sheet.id} className="card sheet-card" aria-label={`Sheet ${sheet.id}`}>
+          {rows.map(({ sheet, receipt }, i) => (
+            <article key={sheet.id} className="card sheet-card" aria-label={`Sheet ${sheet.id}`}
+              data-reveal="" style={{ '--d': Math.min(i, 4) } as CSSProperties}>
               <div>
                 <div className="sheet-id">{sheet.id}</div>
                 <div className="meta">

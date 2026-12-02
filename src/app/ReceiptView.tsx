@@ -18,7 +18,7 @@ export function ReceiptView({ receipt, fixture, already }: { receipt: Receipt; f
           <Icon.Info size={18} /><span>Already applied — this is the original receipt. Nothing was changed again.</span>
         </p>
       )}
-      <section aria-labelledby="receipt-h" className="receipt">
+      <section aria-labelledby="receipt-h" className="receipt" data-reveal="">
         <div className="receipt-top">
           <div>
             <h2 id="receipt-h"><Icon.Receipt size={20} /> Receipt {fixture && <FixtureTag />}</h2>
@@ -28,11 +28,8 @@ export function ReceiptView({ receipt, fixture, already }: { receipt: Receipt; f
             </div>
           </div>
           <div className="receipt-total">
-            <div className="n">{n}</div>
-            <div className="l">change{n === 1 ? '' : 's'} applied</div>
-            <div style={{ marginTop: '.5rem' }}>
-              <span className={`stamp${already ? ' already' : ''}`}><Icon.Check size={12} />{already ? 'On file' : 'Applied'}</span>
-            </div>
+            <div className="receipt-count"><span className="n">{n}</span><span className="l">change{n === 1 ? '' : 's'} applied</span></div>
+            <span className={`stamp${already ? ' already' : ''}`}><Icon.Check size={14} />{already ? 'On file' : 'Applied'}</span>
           </div>
         </div>
         <table className="rtable receipt-table">
