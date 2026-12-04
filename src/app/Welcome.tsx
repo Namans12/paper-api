@@ -158,108 +158,172 @@ const HERO_ROWS = [
   { label: 'Bin 4 · Pressure washer', tick: 2 },
   { label: 'Bin 5 · Hedge trimmer', tick: 0 },
 ] as const;
+const COL_NAMES = ['Ready', 'Needs', 'Unavail.'];
+const COL_TINT = ['#1f9d5b', '#d48a12', '#7a7f8c'];
 const COLS = [200, 240, 280]; // box left edges, SVG units
-const ROW_Y = (i: number) => 104 + i * 36; // box top edges
+const ROW_Y = (i: number) => 114 + i * 36; // box top edges
 const BOX = 18;
-/** The box the pen ticks on each of the first three rows. */
-const PEN_BOXES = [{ x: COLS[0], y: ROW_Y(0) }, { x: COLS[1], y: ROW_Y(1) }, { x: COLS[0], y: ROW_Y(2) }];
-const PEN_REST = { x: 336, y: 96 };
+/** The box the pen ticks on each of the first three rows, and what that reads as. */
+const PEN_TICKS = [{ col: 0, status: 'Ready' }, { col: 1, status: 'Needs inspection' }, { col: 0, status: 'Ready' }];
+const PEN_BOXES = PEN_TICKS.map((t, i) => ({ x: COLS[t.col], y: ROW_Y(i) }));
+const PEN_REST = { x: 338, y: 100 };
+/** Loop timing (percent of 7s) for each ticked row: draw start and end. */
+const TICK_AT = PEN_BOXES.map((_, i) => ({ D: 12 + i * 20, E: 24 + i * 20 }));
 
 /**
- * Keyframes for the floating pen and the ticks it draws, generated from the box geometry so the pen
- * tip traces each X exactly. One 7s loop: tick three rows, rest, fade, repeat.
+ * Keyframes for the floating pen, the ticks it draws, the row highlight and the "read" log line,
+ * generated from the box geometry so the pen tip traces each X exactly. One 7s loop.
  */
 function heroKeyframes(): string {
   const at = (pct: number, x: number, y: number, tf: string) =>
     `${pct}%{transform:translate(${x}px,${y}px);animation-timing-function:${tf}}`;
   const glide = 'cubic-bezier(.45,0,.25,1)';
   const pen = [at(0, PEN_REST.x, PEN_REST.y, glide).replace('0%', '0%,4%')];
-  const marks: string[] = [];
+  const rest: string[] = [];
   const lo = 4, hi = BOX - 4;
   PEN_BOXES.forEach((b, i) => {
-    const D = 12 + i * 20, M = D + 5.5, H = M + 1, E = D + 12; // draw start, first stroke done, hop done, end
+    const { D, E } = TICK_AT[i];
+    const M = D + 5.5, H = M + 1; // first stroke done, hop done
     pen.push(at(D, b.x + lo, b.y + lo, 'linear'), at(M, b.x + hi, b.y + hi, 'ease-in-out'),
       at(H, b.x + hi, b.y + lo, 'linear'), at(E, b.x + lo, b.y + hi, glide));
-    marks.push(`@keyframes wh-m${i}{0%,${D}%{stroke-dashoffset:1}${M}%,${H}%{stroke-dashoffset:.5}${E}%,86%{stroke-dashoffset:0}94%,100%{stroke-dashoffset:1}}`);
+    rest.push(`@keyframes wh-m${i}{0%,${D}%{stroke-dashoffset:1}${M}%,${H}%{stroke-dashoffset:.5}${E}%,86%{stroke-dashoffset:0}94%,100%{stroke-dashoffset:1}}`);
+    rest.push(`@keyframes wh-h${i}{0%,${D - 2}%{opacity:0}${D + 2}%,${E}%{opacity:1}${E + 10}%,100%{opacity:0}}`);
+    rest.push(`@keyframes wh-l${i}{0%,${E}%{opacity:.28;transform:translateX(-4px)}${E + 3}%,86%{opacity:1;transform:none}94%,100%{opacity:.28;transform:translateX(-4px)}}`);
   });
   pen.push(`72%,100%{transform:translate(${PEN_REST.x}px,${PEN_REST.y}px)}`);
-  return `.wh-pen{transform:translate(${PEN_REST.x}px,${PEN_REST.y}px)}@keyframes wh-pen{${pen.join('')}}${marks.join('')}`;
+  return `.wh-pen{transform:translate(${PEN_REST.x}px,${PEN_REST.y}px)}@keyframes wh-pen{${pen.join('')}}${rest.join('')}`;
 }
 const HERO_CSS = heroKeyframes();
 
-const xPath = (x: number, y: number) => `M${x + 4} ${y + 4} L${x + BOX - 4} ${y + BOX - 4} M${x + BOX - 4} ${y + 4} L${x + 4} ${y + BOX - 4}`;
+/** A hand-drawn X: two slightly bowed strokes, from the same endpoints the pen keyframes use. */
+const xPath = (x: number, y: number) =>
+  `M${x + 4} ${y + 4} Q${x + 9.8} ${y + 8.6} ${x + BOX - 4} ${y + BOX - 4} M${x + BOX - 4} ${y + 4} Q${x + 8.4} ${y + 9.6} ${x + 4} ${y + BOX - 4}`;
 
-/** A printed stocktake sheet; a ballpoint ticks one box per row, the way a volunteer would. */
+/** A 7×7 QR-style block: three finder squares plus a fixed scatter of modules. */
+const QR_BITS = [[3, 0], [3, 2], [4, 3], [6, 3], [3, 4], [5, 4], [3, 6], [4, 5], [6, 5], [5, 6], [6, 6], [0, 3], [2, 3], [1, 3]];
+
+/** A printed stocktake sheet; a ballpoint ticks one box per row and each mark is read off as data. */
 function SheetHero() {
+  const tilt = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = tilt.current;
+    if (!el || !window.matchMedia) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(hover: hover)').matches) return;
+    let raf = 0, px = 0, py = 0;
+    const on = (e: PointerEvent) => {
+      px = e.clientX / window.innerWidth - .5;
+      py = e.clientY / window.innerHeight - .5;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        el.style.setProperty('--ry', `${(px * 12).toFixed(2)}deg`);
+        el.style.setProperty('--rx', `${(-py * 9).toFixed(2)}deg`);
+      });
+    };
+    window.addEventListener('pointermove', on, { passive: true });
+    return () => { window.removeEventListener('pointermove', on); cancelAnimationFrame(raf); };
+  }, []);
+
   return (
     <div className="w-sheet-wrap">
       <style>{HERO_CSS}</style>
-      <svg className="w-sheet" viewBox="0 0 360 340" role="img"
-        aria-label="A printed stocktake sheet; a pen ticks one box on each row">
-        <defs>
-          <linearGradient id="wh-paper" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fffdf8" />
-            <stop offset="1" stopColor="#f1ebdf" />
-          </linearGradient>
-          <linearGradient id="wh-barrel" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#4a4458" />
-            <stop offset=".45" stopColor="#24202e" />
-            <stop offset="1" stopColor="#121018" />
-          </linearGradient>
-          <linearGradient id="wh-metal" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#f4f1fa" />
-            <stop offset="1" stopColor="#9d97ad" />
-          </linearGradient>
-        </defs>
+      <div className="w-sheet-tilt" ref={tilt}>
+        <svg className="w-sheet" viewBox="0 0 360 360" role="img"
+          aria-label="A printed stocktake sheet; a pen ticks one box on each row and each mark is read as data">
+          <defs>
+            <linearGradient id="wh-paper" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#fffefb" />
+              <stop offset="1" stopColor="#f2ecdf" />
+            </linearGradient>
+            <linearGradient id="wh-under" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#efe8da" />
+              <stop offset="1" stopColor="#d9cfbd" />
+            </linearGradient>
+            <linearGradient id="wh-barrel" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#5a5370" />
+              <stop offset=".45" stopColor="#2a2536" />
+              <stop offset="1" stopColor="#141119" />
+            </linearGradient>
+            <linearGradient id="wh-metal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#ffffff" />
+              <stop offset="1" stopColor="#a49db6" />
+            </linearGradient>
+          </defs>
 
-        {/* A second sheet underneath, for depth. */}
-        <rect x="26" y="26" width="306" height="296" rx="8" fill="#d9d1c2" opacity=".35" transform="rotate(-4 179 174)" />
-        <rect className="wh-page" x="22" y="18" width="306" height="296" rx="8" />
+          {/* The sheet underneath: real paper, fanned out. */}
+          <rect x="28" y="24" width="300" height="312" rx="7" fill="url(#wh-under)" transform="rotate(5 178 180)" />
+          <g transform="rotate(-1.5 178 180)">
+            <rect className="wh-page" x="22" y="20" width="306" height="316" rx="7" />
 
-        {/* Corner squares, title, QR block: like the real printed sheet. */}
-        <g fill="#1d1c1a">
-          <rect x="36" y="32" width="11" height="11" rx="1.5" />
-          <rect x="303" y="32" width="11" height="11" rx="1.5" />
-          <rect x="36" y="289" width="11" height="11" rx="1.5" />
-          <rect x="303" y="289" width="11" height="11" rx="1.5" />
-        </g>
-        <text className="wh-title" x="58" y="42">STOCKTAKE SHEET</text>
-        <text className="wh-sub" x="58" y="57">Issued Tue 09:14 · 5 bins</text>
-        <g className="wh-qr" transform="translate(262 48)">
-          {[[0, 0], [8, 0], [16, 4], [4, 8], [12, 12], [0, 16], [16, 16], [8, 20], [20, 8]].map(([x, y]) => (
-            <rect key={`${x}-${y}`} x={x} y={y} width="4" height="4" />
+            <g fill="#17161a">
+              <rect x="36" y="34" width="11" height="11" rx="1.5" />
+              <rect x="303" y="34" width="11" height="11" rx="1.5" />
+              <rect x="36" y="311" width="11" height="11" rx="1.5" />
+              <rect x="303" y="311" width="11" height="11" rx="1.5" />
+            </g>
+            <text className="wh-title" x="58" y="44">STOCKTAKE SHEET</text>
+            <text className="wh-sub" x="58" y="60">7F3K-2Q · issued Tue 09:14 · 5 bins</text>
+            <g transform="translate(262 36)" fill="#17161a">
+              {[[0, 0], [16, 0], [0, 16]].map(([x, y]) => (
+                <g key={`${x}-${y}`}>
+                  <rect x={x + .7} y={y + .7} width="10.6" height="10.6" rx="1" fill="none" stroke="#17161a" strokeWidth="1.4" />
+                  <rect x={x + 3.5} y={y + 3.5} width="5" height="5" rx=".6" />
+                </g>
+              ))}
+              {QR_BITS.map(([c, r]) => <rect key={`${c}-${r}`} x={c * 4} y={r * 4} width="4" height="4" />)}
+            </g>
+
+            {COL_NAMES.map((t, i) => (
+              <g key={t}>
+                <text className="wh-col" x={COLS[i] + BOX / 2} y="94" textAnchor="middle">{t}</text>
+                <rect x={COLS[i] + 3} y="99" width={BOX - 6} height="2.5" rx="1.25" fill={COL_TINT[i]} />
+              </g>
+            ))}
+            {HERO_ROWS.map((r, i) => (
+              <g key={r.label}>
+                {i < 3 && <rect className={`wh-hl h${i}`} x="30" y={ROW_Y(i) - 8} width="290" height="34" rx="5" />}
+                {i > 0 && <path className="wh-rule" d={`M36 ${ROW_Y(i) - 9} H314`} />}
+                <text className="wh-label" x="36" y={ROW_Y(i) + 13}>{r.label}</text>
+                {COLS.map((x) => <rect key={x} className="wh-box" x={x} y={ROW_Y(i)} width={BOX} height={BOX} rx="2.5" />)}
+                {r.tick !== null && <path className="wh-mark" d={xPath(COLS[r.tick], ROW_Y(i))} />}
+              </g>
+            ))}
+            {PEN_BOXES.map((b, i) => (
+              <path key={i} className={`wh-mark wh-anim m${i}`} pathLength={1} d={xPath(b.x, b.y)} />
+            ))}
+
+            <text className="wh-sub" x="58" y="306">Checked by</text>
+            <path className="wh-rule" d="M112 308 H220" />
+            <path className="wh-sign" d="M118 304 c4-12 9-14 8-4 s-3 8 2 1 s6-9 7-2 s3 4 7-3 c3-5 5-3 5 1 c0 4 3 4 7 0 c4-4 8-3 14-2" />
+          </g>
+
+          {/* A ballpoint with its tip at the group's origin. */}
+          <g className="wh-pen">
+            <g transform="rotate(32)">
+              <path d="M0 0 L-3.4 -11 H3.4 Z" fill="url(#wh-metal)" />
+              <circle r="1.1" fill="#2b2140" />
+              <rect x="-4.4" y="-24" width="8.8" height="13.5" rx="2" fill="#2f2a3a" />
+              <path d="M-4.4 -21 H4.4 M-4.4 -18 H4.4 M-4.4 -15 H4.4" stroke="#4a4458" strokeWidth=".8" />
+              <rect x="-5" y="-82" width="10" height="59" rx="3" fill="url(#wh-barrel)" />
+              <rect x="-3" y="-78" width="1.5" height="50" rx=".75" fill="#fff" opacity=".2" />
+              <rect x="-5" y="-92" width="10" height="12" rx="4.5" fill="#6236e0" />
+              <rect x="4.2" y="-88" width="2.6" height="30" rx="1.3" fill="#8b5cf6" />
+            </g>
+          </g>
+        </svg>
+
+        {/* Each tick is read off the paper as a record update, in step with the pen. */}
+        <div className="w-readout" aria-hidden="true">
+          <div className="w-readout-head"><span className="w-live" />Read from paper</div>
+          {PEN_TICKS.map((t, i) => (
+            <div key={i} className={`w-readout-row l${i}`}>
+              <span className="w-readout-bin">bin {i + 1}</span>
+              <span className="w-readout-arrow">→</span>
+              <span className={`w-readout-st st${t.col}`}>{t.status}</span>
+            </div>
           ))}
-        </g>
-
-        {['Ready', 'Needs', 'Unavail.'].map((t, i) => (
-          <text key={t} className="wh-col" x={COLS[i] + BOX / 2} y="92" textAnchor="middle">{t}</text>
-        ))}
-        {HERO_ROWS.map((r, i) => (
-          <g key={r.label}>
-            {i > 0 && <path className="wh-rule" d={`M36 ${ROW_Y(i) - 9} H314`} />}
-            <text className="wh-label" x="36" y={ROW_Y(i) + 13}>{r.label}</text>
-            {COLS.map((x) => <rect key={x} className="wh-box" x={x} y={ROW_Y(i)} width={BOX} height={BOX} rx="2.5" />)}
-            {r.tick !== null && <path className="wh-mark" d={xPath(COLS[r.tick], ROW_Y(i))} />}
-          </g>
-        ))}
-        {PEN_BOXES.map((b, i) => (
-          <path key={i} className={`wh-mark wh-anim m${i}`} pathLength={1} d={xPath(b.x, b.y)} />
-        ))}
-
-        {/* A ballpoint with its tip at the group's origin. */}
-        <g className="wh-pen">
-          <g transform="rotate(32)">
-            <path d="M0 0 L-3.4 -11 H3.4 Z" fill="url(#wh-metal)" />
-            <circle r="1.1" fill="#2b2140" />
-            <rect x="-4.4" y="-24" width="8.8" height="13.5" rx="2" fill="#2f2a3a" />
-            <path d="M-4.4 -21 H4.4 M-4.4 -18 H4.4 M-4.4 -15 H4.4" stroke="#4a4458" strokeWidth=".8" />
-            <rect x="-5" y="-82" width="10" height="59" rx="3" fill="url(#wh-barrel)" />
-            <rect x="-3" y="-78" width="1.5" height="50" rx=".75" fill="#fff" opacity=".18" />
-            <rect x="-5" y="-92" width="10" height="12" rx="4.5" fill="#6236e0" />
-            <rect x="4.2" y="-88" width="2.6" height="30" rx="1.3" fill="#8b5cf6" />
-          </g>
-        </g>
-      </svg>
+        </div>
+      </div>
     </div>
   );
 }
@@ -277,6 +341,8 @@ const DAMP = 0.07; // damping (per ms): just under critical, so curves stay smoo
 const LEDGER = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace'; // bundled in main.tsx
 
 type Pt = { x: number; y: number; t: number; s: number; w: number };
+type Spark = { x: number; y: number; vx: number; vy: number; t: number; r: number; hue: number };
+const SPARK_LIFE = 650;
 
 function InkLayer() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -289,6 +355,7 @@ function InkLayer() {
 
     let w = 0, h = 0, dpr = 1, raf = 0, stroke = 0, last = 0;
     const pts: Pt[] = [];
+    const sparks: Spark[] = [];
     const notes = document.createElement('canvas');
     // The tip glides towards the target (pointer or ghost hand), so even jumpy input draws a smooth line.
     const tip = { x: 0, y: 0, vx: 0, vy: 0, w: 3, on: false };
@@ -302,9 +369,9 @@ function InkLayer() {
       if (!n) return;
       n.setTransform(dpr, 0, 0, dpr, 0, 0);
       n.textBaseline = 'middle';
-      n.fillStyle = '#d6c9ff';
-      n.shadowColor = 'rgba(167, 139, 250, .7)';
-      n.shadowBlur = 8;
+      n.fillStyle = '#f1ecff';
+      n.shadowColor = 'rgba(167, 139, 250, .95)';
+      n.shadowBlur = 12;
       const small = w < 600;
       const cw = small ? 180 : 250, ch = small ? 64 : 76;
       n.font = `400 ${small ? 12 : 13}px ${LEDGER}`;
@@ -344,25 +411,27 @@ function InkLayer() {
       for (let i = 0; i < pts.length; i += 3) {
         const p = pts[i];
         const a = fade(now, p.t) * .9;
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 85);
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 100);
         g.addColorStop(0, `rgba(0,0,0,${a})`);
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
-        ctx.fillRect(p.x - 85, p.y - 85, 170, 170);
+        ctx.fillRect(p.x - 100, p.y - 100, 200, 200);
       }
       // 2. ...through which the hidden notes show.
       ctx.globalCompositeOperation = 'source-in';
       ctx.drawImage(notes, 0, 0, w, h);
-      // 3. The ballpoint trail: quadratic curves through the midpoints, tapering as it ages.
-      ctx.globalCompositeOperation = 'source-over';
+      // 3. The ink trail: quadratic curves through the midpoints. Fresh ink is bright and pale; as it ages
+      //    it thins and shifts from violet towards magenta, and the glow passes add light rather than paint.
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      const passes: Array<[number, (a: number) => string]> = [
-        [3.4, (a) => `rgba(139, 92, 246, ${.16 * a})`], // soft glow
-        [1, (a) => `rgba(206, 192, 255, ${a})`], // ink
-        [.35, (a) => `rgba(255, 255, 255, ${.5 * a})`], // wet highlight
+      const passes: Array<[number, GlobalCompositeOperation, (f: number) => string]> = [
+        [5.5, 'lighter', (f) => `hsla(${262 + (1 - f) * 58}, 90%, 62%, ${.13 * f})`], // wide aura
+        [2.2, 'lighter', (f) => `hsla(${262 + (1 - f) * 58}, 95%, 70%, ${.35 * f})`], // glow
+        [1, 'source-over', (f) => `hsla(${258 + (1 - f) * 50}, 100%, ${88 - (1 - f) * 16}%, ${f})`], // ink
+        [.32, 'lighter', (f) => `rgba(255, 255, 255, ${.7 * f})`], // wet highlight
       ];
-      for (const [scale, color] of passes) {
+      for (const [scale, op, color] of passes) {
+        ctx.globalCompositeOperation = op;
         for (let i = 1; i < pts.length - 1; i++) {
           const a = pts[i - 1], b = pts[i], c = pts[i + 1];
           if (a.s !== b.s || b.s !== c.s) continue;
@@ -372,7 +441,7 @@ function InkLayer() {
           const ex = lastSeg ? c.x : (b.x + c.x) / 2, ey = lastSeg ? c.y : (b.y + c.y) / 2;
           const f = fade(now, b.t);
           if (f <= 0) continue;
-          ctx.lineWidth = b.w * (.3 + .7 * f) * scale;
+          ctx.lineWidth = b.w * (.25 + .75 * f) * scale;
           ctx.strokeStyle = color(f);
           ctx.beginPath();
           ctx.moveTo(sx, sy);
@@ -380,6 +449,27 @@ function InkLayer() {
           ctx.stroke();
         }
       }
+      // 4. Sparks flicked off the nib, and the glowing nib itself.
+      ctx.globalCompositeOperation = 'lighter';
+      for (const k of sparks) {
+        const f = Math.max(0, 1 - (now - k.t) / SPARK_LIFE);
+        if (f <= 0) continue;
+        ctx.fillStyle = `hsla(${k.hue}, 100%, 80%, ${f})`;
+        ctx.beginPath();
+        ctx.arc(k.x, k.y, k.r * (.4 + .6 * f), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const head = pts[pts.length - 1];
+      const hf = fade(now, head.t);
+      if (hf > .05) {
+        const g = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, 16);
+        g.addColorStop(0, `rgba(255, 255, 255, ${.9 * hf})`);
+        g.addColorStop(.25, `rgba(196, 181, 253, ${.55 * hf})`);
+        g.addColorStop(1, 'rgba(139, 92, 246, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(head.x - 16, head.y - 16, 32, 32);
+      }
+      ctx.globalCompositeOperation = 'source-over';
     };
 
     const frame = (now: number) => {
@@ -401,12 +491,20 @@ function InkLayer() {
         const prev = pts[pts.length - 1];
         if (!prev || prev.s !== stroke || Math.hypot(prev.x - tip.x, prev.y - tip.y) > 1.5) {
           pts.push({ x: tip.x, y: tip.y, t: now, s: stroke, w: tip.w });
+          // Faster strokes flick off more sparks.
+          if (Math.random() < Math.min(.7, speed * .5) && sparks.length < 90) {
+            const ang = Math.random() * Math.PI * 2, v = .02 + Math.random() * .05;
+            sparks.push({ x: tip.x, y: tip.y, vx: Math.cos(ang) * v - tip.vx * .15, vy: Math.sin(ang) * v - tip.vy * .15 + .01,
+              t: now, r: .8 + Math.random() * 1.6, hue: 255 + Math.random() * 70 });
+          }
         }
       }
       while (pts.length && now - pts[0].t > LIFE) pts.shift();
+      for (const k of sparks) { k.x += k.vx * dt; k.y += k.vy * dt; k.vy += .00006 * dt; }
+      while (sparks.length && now - sparks[0].t > SPARK_LIFE) sparks.shift();
       draw(now);
       const gliding = tip.on && (Math.hypot(target.x - tip.x, target.y - tip.y) > .3 || Math.hypot(tip.vx, tip.vy) > .002);
-      raf = pts.length || gliding || ghostUntil > now ? requestAnimationFrame(frame) : 0;
+      raf = pts.length || sparks.length || gliding || ghostUntil > now ? requestAnimationFrame(frame) : 0;
     };
     const kick = () => {
       if (raf) return;
@@ -470,7 +568,8 @@ function InkLayer() {
     window.addEventListener('pointerup', onLeave);
     window.addEventListener('pointercancel', onLeave);
     document.addEventListener('pointerleave', onLeave);
-    ghostTimer = window.setTimeout(ghostWrite, 350);
+    // On phones the hero stacks and the buttons sit where the ghost would write, so it stays quiet there.
+    if (window.innerWidth >= 720) ghostTimer = window.setTimeout(ghostWrite, 350);
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(ghostTimer);
