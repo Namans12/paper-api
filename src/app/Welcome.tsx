@@ -354,11 +354,19 @@ const SPRING = 0.0035; // pen-tip spring stiffness (per ms²): the tip follows t
 const DAMP = 0.105; // damping (per ms): just under critical, so curves stay smooth without wobbling
 const NIB_ANGLE = -0.7; // radians: the broad nib's edge, held like a right-handed fountain pen
 const LEDGER = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace'; // bundled in main.tsx
-/** Page text and controls the hidden notes never show through (with a soft, invisible margin). */
-const KEEP_CLEAR = '.w-brand, .w-kicker, .w-title, .w-lede, .w-btn, .w-section h2, .w-card, .w-readout, .w-final';
-const CLEAR_PAD = 14;
+/** Page text and controls the hidden notes never show through, with a wide margin that fades out softly. */
+const KEEP_CLEAR = '.w-brand, .w-kicker, .w-title, .w-lede, .w-btn, .w-section h2, .w-card, .w-sheet, .w-readout, .w-final';
+const CLEAR_PAD = 34; // px around each box; about half of it stays fully clear...
+const CLEAR_FEATHER = 46; // ...and the rest fades out over roughly this distance
+/** Hidden notes are painted in by ink drops along the pen's path: each spreads out, holds, then dries away. */
+const NOTE_LIFE = 2600;
+const INK_IN = 260; // ms for a drop to soak in
+const INK_SPREAD = 520; // ms for a drop to bleed to its full size
+const INK_OUT = 1100; // ms of the final fade
+const STAMP_STEP = 14; // px of travel between drops
 
 type Pt = { x: number; y: number; t: number; s: number };
+type Drop = { x: number; y: number; t: number; r: number; rot: number };
 type Ctx2D = CanvasRenderingContext2D;
 
 const roundRect = (c: Ctx2D, x: number, y: number, rw: number, rh: number, r: number) => {
@@ -366,6 +374,29 @@ const roundRect = (c: Ctx2D, x: number, y: number, rw: number, rh: number, r: nu
   else c.rect(x, y, rw, rh);
 };
 type Box = { x: number; y: number; w: number; h: number };
+
+const smooth = (u: number) => { const f = Math.min(1, Math.max(0, u)); return f * f * (3 - 2 * f); };
+
+/** A soft ink blot: a round core with a few lobes, so drops bleed with an uneven, inky edge. */
+function makeBlot(): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  const S = 256, R = S / 2;
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  const blob = (x: number, y: number, r: number, a: number) => {
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, `rgba(0,0,0,${a})`);
+    rg.addColorStop(.5, `rgba(0,0,0,${a * .8})`);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, S, S);
+  };
+  blob(R, R, R * .78, 1);
+  [[.3, .5], [1.6, .42], [2.7, .48], [4.1, .4], [5.3, .46]].forEach(([ang, r]) =>
+    blob(R + Math.cos(ang) * R * .36, R + Math.sin(ang) * R * .36, R * r * 1.1, .55));
+  return c;
+}
 
 /** Where text and controls sit on screen: one box per line of text, or the whole box for controls and cards. */
 function keepClearBoxes(): Box[] {
@@ -391,7 +422,7 @@ function keepClearBoxes(): Box[] {
 /**
  * The pen. A fountain pen with a broad nib follows the pointer: the stroke is thick or thin depending on its
  * direction against the nib, tapers to a fine tail, and is a fixed length, so the ink flows along behind the
- * pen and drains away as it moves. Where it passes, hidden stocktake notes glow through, but never over the
+ * pen and drains away as it moves. Where it passes, ink drops paint in hidden stocktake notes, never over the
  * page's own text or buttons. The layer sits behind the content.
  */
 function InkLayer() {
@@ -408,7 +439,12 @@ function InkLayer() {
     const notes = document.createElement('canvas');
     const reveal = document.createElement('canvas');
     const rctx = reveal.getContext('2d');
-    if (!rctx) return;
+    const mask = document.createElement('canvas');
+    const mctx = mask.getContext('2d');
+    if (!rctx || !mctx) return;
+    const blot = makeBlot();
+    const drops: Drop[] = [];
+    let dropR = 80, lastDrop = { x: -1e9, y: -1e9 };
     const nib = { x: Math.cos(NIB_ANGLE), y: Math.sin(NIB_ANGLE) };
     // The tip glides towards the target (pointer or ghost hand), so even jumpy input draws a smooth line.
     const tip = { x: 0, y: 0, vx: 0, vy: 0, on: false };
@@ -447,23 +483,37 @@ function InkLayer() {
       h = window.innerHeight;
       maxLen = w < 600 ? 160 : 280;
       nibW = w < 600 ? 7 : 9.5;
-      for (const c of [canvas, reveal]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      dropR = w < 600 ? 58 : 80;
+      for (const c of [canvas, reveal, mask]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
       paintNotes();
       boxesAt = -Infinity;
     };
 
-    /** Erase inside the keep-clear boxes; the blur makes the margin soft, so no edge is ever visible. */
+    /**
+     * One soft mask for every keep-clear box: the boxes are filled as a single shape (so overlaps never
+     * double up) and only their blurred shadow lands on the canvas, so the margin fades with no visible edge.
+     */
+    const buildMask = () => {
+      mctx.setTransform(1, 0, 0, 1, 0, 0);
+      mctx.clearRect(0, 0, mask.width, mask.height);
+      if (!boxes.length) return;
+      const off = 10000;
+      mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mctx.fillStyle = '#000';
+      mctx.shadowColor = '#000';
+      mctx.shadowBlur = CLEAR_FEATHER * dpr;
+      mctx.shadowOffsetX = off * dpr;
+      mctx.beginPath();
+      for (const b of boxes) roundRect(mctx, b.x - off, b.y, b.w, b.h, 18);
+      mctx.fill();
+    };
+    /** Erase under the keep-clear mask (amount 1 = fully). */
     const clearBoxes = (c: Ctx2D, amount: number) => {
       c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalCompositeOperation = 'destination-out';
-      c.fillStyle = `rgba(0, 0, 0, ${amount})`;
-      c.shadowColor = `rgba(0, 0, 0, ${amount})`;
-      c.shadowBlur = 16 * dpr;
-      for (const b of boxes) {
-        c.beginPath();
-        roundRect(c, b.x, b.y, b.w, b.h, 12);
-        c.fill();
-      }
+      c.globalAlpha = amount;
+      c.drawImage(mask, 0, 0);
       c.restore();
     };
 
@@ -498,32 +548,42 @@ function InkLayer() {
     const draw = (now: number) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!drops.length && pts.length < 2) return;
+      if (now - boxesAt > 120) { boxes = keepClearBoxes(); boxesAt = now; buildMask(); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 1. Hidden notes, painted in by ink drops: each drop soaks in, bleeds outwards, holds, then dries away.
+      //    Drops stay where they fell, so the notes settle in and fade smoothly instead of flickering.
+      if (drops.length) {
+        rctx.setTransform(1, 0, 0, 1, 0, 0);
+        rctx.globalCompositeOperation = 'source-over';
+        rctx.globalAlpha = 1;
+        rctx.clearRect(0, 0, reveal.width, reveal.height);
+        for (const d of drops) {
+          const age = now - d.t;
+          const a = smooth(age / INK_IN) * smooth((NOTE_LIFE - age) / INK_OUT);
+          if (a <= 0) continue;
+          const grow = 1 - Math.pow(1 - Math.min(1, age / INK_SPREAD), 3);
+          const size = d.r * (.4 + .6 * grow);
+          rctx.globalAlpha = .85 * a;
+          rctx.setTransform(dpr, 0, 0, dpr, d.x * dpr, d.y * dpr);
+          rctx.rotate(d.rot);
+          rctx.drawImage(blot, -size, -size, size * 2, size * 2);
+        }
+        rctx.globalAlpha = 1;
+        rctx.setTransform(1, 0, 0, 1, 0, 0);
+        rctx.globalCompositeOperation = 'source-in';
+        rctx.drawImage(notes, 0, 0);
+        clearBoxes(rctx, 1);
+        ctx.drawImage(reveal, 0, 0, w, h);
+      }
+
       const tr = trail(now);
       if (tr.length < 2) return;
       const L = tr[tr.length - 1].d;
       if (L < 1) return;
-      if (now - boxesAt > 120) { boxes = keepClearBoxes(); boxesAt = now; }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const tailLen = Math.min(L * .65, maxLen * .55);
       const taper = (d: number) => { const u = Math.min(1, (L - d) / tailLen); return Math.sin(u * Math.PI / 2); };
-
-      // 1. Hidden notes show through a soft halo around the stroke, kept off the page's text and buttons.
-      rctx.globalCompositeOperation = 'source-over';
-      rctx.clearRect(0, 0, w, h);
-      for (let i = 0; i < tr.length; i += 4) {
-        const p = tr[i];
-        const a = .85 * taper(p.d);
-        const g = rctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 95);
-        g.addColorStop(0, `rgba(0,0,0,${a})`);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        rctx.fillStyle = g;
-        rctx.fillRect(p.x - 95, p.y - 95, 190, 190);
-      }
-      rctx.globalCompositeOperation = 'source-in';
-      rctx.drawImage(notes, 0, 0, w, h);
-      clearBoxes(rctx, 1);
-      ctx.drawImage(reveal, 0, 0, w, h);
 
       // 2. The ink: a broad-nib ribbon. Each step sweeps the nib's edge from one point to the next, so strokes
       //    across the nib run thick and strokes along it run fine, like a fountain pen; the tail tapers to a point.
@@ -584,8 +644,8 @@ function InkLayer() {
       ctx.fill();
       ctx.restore();
 
-      // 4. Ink slides under the page's text rather than over it.
-      clearBoxes(ctx, .75);
+      // 4. Ink slides under the page's text rather than over it, fading out across the same soft margin.
+      clearBoxes(ctx, .85);
     };
 
     const frame = (now: number) => {
@@ -604,12 +664,18 @@ function InkLayer() {
         if (!prev || prev.s !== stroke || Math.hypot(prev.x - tip.x, prev.y - tip.y) > 1.5) {
           pts.push({ x: tip.x, y: tip.y, t: now, s: stroke });
         }
+        if (Math.hypot(tip.x - lastDrop.x, tip.y - lastDrop.y) > STAMP_STEP) {
+          drops.push({ x: tip.x, y: tip.y, t: now, r: dropR * (.85 + Math.random() * .3), rot: Math.random() * Math.PI * 2 });
+          lastDrop = { x: tip.x, y: tip.y };
+        }
       }
       while (pts.length && now - pts[0].t > LIFE) pts.shift();
       if (pts.length > 600) pts.splice(0, pts.length - 600);
+      while (drops.length && now - drops[0].t > NOTE_LIFE) drops.shift();
+      if (drops.length > 360) drops.splice(0, drops.length - 360);
       draw(now);
       const gliding = tip.on && (Math.hypot(target.x - tip.x, target.y - tip.y) > .3 || Math.hypot(tip.vx, tip.vy) > .002);
-      raf = pts.length || gliding || ghostUntil > now ? requestAnimationFrame(frame) : 0;
+      raf = pts.length || drops.length || gliding || ghostUntil > now ? requestAnimationFrame(frame) : 0;
     };
     const kick = () => {
       if (raf) return;
@@ -625,6 +691,7 @@ function InkLayer() {
       tip.y = target.y = y;
       tip.vx = tip.vy = 0;
       tip.on = true;
+      lastDrop = { x: -1e9, y: -1e9 };
     };
 
     let lastHuman = -Infinity;
