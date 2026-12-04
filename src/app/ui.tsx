@@ -13,18 +13,18 @@ function Svg({ size = 18, children, ...rest }: IconProps & { children: ReactNode
 }
 
 export const Icon = {
+  /** Brand glyph: a sheet with a folded corner and one ticked box, drawn to sit on the violet brand tile. */
   Logo: (p: IconProps) => (
-    <Svg {...p}>
-      <path d="M6 3h9l4 4v14H6z" />
-      <path d="M15 3v4h4" />
-      <path d="M9 12l2 2 4-4" />
-      <path d="M9 17h6" strokeDasharray="1.5 2" />
+    <Svg strokeWidth={1.9} {...p}>
+      <path d="M7.5 3.25h6.75L18.5 7.5v12a1.25 1.25 0 0 1-1.25 1.25h-9.75A1.25 1.25 0 0 1 6.25 19.5V4.5A1.25 1.25 0 0 1 7.5 3.25z" />
+      <path d="M14 3.5v3.25c0 .55.45 1 1 1h3.25" />
+      <path d="M9.4 13.4l1.9 1.9 3.6-3.9" />
     </Svg>
   ),
   Desk: (p: IconProps) => (<Svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></Svg>),
   Sheet: (p: IconProps) => (<Svg {...p}><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 12h6M9 16h6" /></Svg>),
   Camera: (p: IconProps) => (<Svg {...p}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></Svg>),
-  Pen: (p: IconProps) => (<Svg {...p}><path d="M4 20l4-1 11-11-3-3L5 16z" /><path d="M14 6l3 3" /></Svg>),
+  Pen: (p: IconProps) => (<Svg {...p}><path d="M15.2 4.8a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 19l-5 1 1-5z" /><path d="M13.5 6.5l4 4" /><path d="M4.6 15.4l4 4" /></Svg>),
   Check: (p: IconProps) => (<Svg {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Svg>),
   Printer: (p: IconProps) => (<Svg {...p}><path d="M7 9V3h10v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></Svg>),
   Plus: (p: IconProps) => (<Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>),
@@ -40,6 +40,15 @@ export const Icon = {
   Ghost: (p: IconProps) => (<Svg {...p}><path d="M5 20V9a7 7 0 0 1 14 0v11l-2.3-1.6L14.3 20 12 18.4 9.7 20l-2.4-1.6z" /><path d="M9.5 10.5v1M14.5 10.5v1" /></Svg>),
   Lock: (p: IconProps) => (<Svg {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Svg>),
 };
+
+/** The Paper API wordmark: violet tile with the sheet glyph, then "Paper" and an "API" tag. */
+export function BrandMark({ size = 36 }: { size?: number }) {
+  return (
+    <span className="brand-mark" style={{ width: size, height: size }} aria-hidden="true">
+      <Icon.Logo size={Math.round(size * .6)} />
+    </span>
+  );
+}
 
 export function StatusChip({ status, size = 'md' }: { status: Status; size?: 'sm' | 'md' }) {
   return <span className={`chip chip-${status} chip-${size}`}><span className="dot" aria-hidden="true" />{STATUS_LABEL[status]}</span>;

@@ -6,7 +6,7 @@ import { ImportContext, type PendingImport } from './ImportContext';
 import { StoreProvider, useStore } from './StoreContext';
 import { ImportPanel } from './ImportPanel';
 import { runSample } from './SampleRunner';
-import { Icon } from './ui';
+import { BrandMark, Icon } from './ui';
 import { safeDecode } from './hash';
 import { Welcome, useWelcomeGate } from './Welcome';
 import { useScrollReveal } from './reveal';
@@ -80,13 +80,13 @@ function Shell({ onTrySample, onLeaveSample }: ShellProps) {
       <header className="topbar">
         <div className="wrap topbar-inner">
           <a className="brand" href="#" onClick={(e) => { e.preventDefault(); go('desk'); }}>
-            <span className="brand-mark"><Icon.Logo size={20} /></span>
+            <BrandMark size={36} />
             <span className="brand-text">
-              <span className="brand-name">Paper API</span>
+              <span className="brand-name">Paper <span className="brand-api">API</span></span>
               <span className="brand-sub">Pen-and-paper stocktakes, merged safely</span>
             </span>
           </a>
-          <a className="about-link" href="#/welcome" title="About Paper API" aria-label="About Paper API"><Icon.Ghost size={16} /><span>About</span></a>
+          <a className="about-link" href="#/welcome" title="About Paper API" aria-label="About Paper API"><Icon.Info size={16} /><span>About</span></a>
           <nav className="tabs" role="tablist" aria-label="Sections">
             {TABS.map((t) => (
               <button key={t.id} role="tab" type="button" aria-selected={activeTab === t.id} onClick={() => go(t.id)}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Icon } from './ui';
+import { BrandMark, Icon } from './ui';
 
 /* ------------------------------------------------------------------ *
  * Welcome page: shown at #/welcome and on a visitor's first visit.
@@ -44,7 +44,7 @@ const STEPS = [
   { icon: Icon.Printer, title: 'Issue & print', text: 'A sheet snapshots every bin and its revision at the moment it is printed.' },
   { icon: Icon.Pen, title: 'Mark with a pen', text: 'One box per bin: Ready, Needs inspection or Unavailable. No app, no login.' },
   { icon: Icon.Camera, title: 'Photograph', text: 'The browser reads the marks on this device. The photo is never uploaded.' },
-  { icon: Icon.Check, title: 'Review & apply', text: 'Clean changes apply; desk conflicts go to a person. One receipt per sheet.' },
+  { icon: Icon.Receipt, title: 'Review & apply', text: 'Clean changes apply; desk conflicts go to a person. One receipt per sheet.' },
 ];
 
 /** Stagger index for scroll-in reveals (see reveal.ts). */
@@ -56,14 +56,15 @@ export function Welcome({ onOpen, onTrySample }: { onOpen: () => void; onTrySamp
       <div className="w-fog" aria-hidden="true"><span /><span /><span /><span /></div>
       <InkLayer />
 
-      <header className="w-top wrap">
-        <span className="w-brand"><span className="w-brand-mark"><Icon.Logo size={18} /></span>Paper API</span>
+      <header className="w-top">
+        <span className="w-brand"><BrandMark size={34} /><span>Paper <span className="brand-api">API</span></span></span>
         <button type="button" className="w-btn w-btn-quiet" onClick={onOpen}>Skip to the app <Icon.Arrow size={16} /></button>
       </header>
 
       <main className="wrap w-main">
         <section className="w-hero" aria-labelledby="w-title">
           <div className="w-hero-text">
+            <p className="w-kicker w-rise" style={delay(0)}>Pen-and-paper stocktakes, merged safely</p>
             <h1 id="w-title" className="w-rise" style={delay(0)}>Paper is an <span className="w-glow">API</span>.</h1>
             <p className="w-lede w-rise" style={delay(1)}>
               Anyone with a pen can update your records safely, and if the record changed while the paper was out,
@@ -80,7 +81,7 @@ export function Welcome({ onOpen, onTrySample }: { onOpen: () => void; onTrySamp
               )}
             </div>
           </div>
-          <SheetGhost />
+          <SheetHero />
         </section>
 
         <section className="w-section" aria-labelledby="w-who">
@@ -103,8 +104,8 @@ export function Welcome({ onOpen, onTrySample }: { onOpen: () => void; onTrySamp
             {STEPS.map((s, i) => (
               <li key={s.title} className="w-card" data-reveal="" style={delay(i)}>
                 <span className="w-step-top">
-                  <span className="w-step-icon"><s.icon size={18} /></span>
-                  <span className="w-step-n">0{i + 1}</span>
+                  <span className="w-step-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="w-step-icon"><s.icon size={20} /></span>
                 </span>
                 <strong>{s.title}</strong>
                 <span>{s.text}</span>
@@ -147,142 +148,118 @@ export function Welcome({ onOpen, onTrySample }: { onOpen: () => void; onTrySamp
   );
 }
 
-function useMedia(query: string): boolean {
-  const [match, setMatch] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia?.(query);
-    if (!mq) return;
-    const on = () => setMatch(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, [query]);
-  return match;
-}
+/* -------------------------- Hero sheet -------------------------- */
 
-/* -------------------------- Paper ghost -------------------------- */
-
-/** The box ticked on each row (one per row, like a real sheet), in SVG user units. */
-const GHOST_BOXES = [{ x: 118, y: 124 }, { x: 142, y: 150 }, { x: 166, y: 176 }];
-const PEN_REST = { x: 216, y: 112 };
-/** Where the eyes glance while each row is being ticked. */
-const LOOK = [[-2.4, 3], [0, 3.6], [2.4, 3]];
+/** Rows on the illustrated sheet; `tick` is the column already marked (null rows are ticked by the pen). */
+const HERO_ROWS = [
+  { label: 'Bin 1 · Cordless drills', tick: null },
+  { label: 'Bin 2 · Ladders', tick: null },
+  { label: 'Bin 3 · Tile saw', tick: null },
+  { label: 'Bin 4 · Pressure washer', tick: 2 },
+  { label: 'Bin 5 · Hedge trimmer', tick: 0 },
+] as const;
+const COLS = [200, 240, 280]; // box left edges, SVG units
+const ROW_Y = (i: number) => 104 + i * 36; // box top edges
+const BOX = 18;
+/** The box the pen ticks on each of the first three rows. */
+const PEN_BOXES = [{ x: COLS[0], y: ROW_Y(0) }, { x: COLS[1], y: ROW_Y(1) }, { x: COLS[0], y: ROW_Y(2) }];
+const PEN_REST = { x: 336, y: 96 };
 
 /**
- * Keyframes for the floating pen, the ticks it draws and the ghost's glance, generated from the box
- * geometry so the pen tip traces each X exactly. One 7s loop: tick three rows, rest, fade, repeat.
+ * Keyframes for the floating pen and the ticks it draws, generated from the box geometry so the pen
+ * tip traces each X exactly. One 7s loop: tick three rows, rest, fade, repeat.
  */
-function ghostKeyframes(): string {
+function heroKeyframes(): string {
   const at = (pct: number, x: number, y: number, tf: string) =>
     `${pct}%{transform:translate(${x}px,${y}px);animation-timing-function:${tf}}`;
   const glide = 'cubic-bezier(.45,0,.25,1)';
   const pen = [at(0, PEN_REST.x, PEN_REST.y, glide).replace('0%', '0%,4%')];
-  const look = ['0%,4%{transform:translate(0,0);animation-timing-function:ease-in-out}'];
   const marks: string[] = [];
-  GHOST_BOXES.forEach((b, i) => {
+  const lo = 4, hi = BOX - 4;
+  PEN_BOXES.forEach((b, i) => {
     const D = 12 + i * 20, M = D + 5.5, H = M + 1, E = D + 12; // draw start, first stroke done, hop done, end
-    pen.push(at(D, b.x + 2, b.y + 2.5, 'linear'), at(M, b.x + 12, b.y + 12, 'ease-in-out'),
-      at(H, b.x + 12, b.y + 2, 'linear'), at(E, b.x + 2.5, b.y + 12.5, glide));
-    look.push(`${D}%,${E}%{transform:translate(${LOOK[i][0]}px,${LOOK[i][1]}px);animation-timing-function:ease-in-out}`);
-    marks.push(`@keyframes wg-m${i}{0%,${D}%{stroke-dashoffset:1}${M}%,${H}%{stroke-dashoffset:.5}${E}%,86%{stroke-dashoffset:0}94%,100%{stroke-dashoffset:1}}`);
+    pen.push(at(D, b.x + lo, b.y + lo, 'linear'), at(M, b.x + hi, b.y + hi, 'ease-in-out'),
+      at(H, b.x + hi, b.y + lo, 'linear'), at(E, b.x + lo, b.y + hi, glide));
+    marks.push(`@keyframes wh-m${i}{0%,${D}%{stroke-dashoffset:1}${M}%,${H}%{stroke-dashoffset:.5}${E}%,86%{stroke-dashoffset:0}94%,100%{stroke-dashoffset:1}}`);
   });
   pen.push(`72%,100%{transform:translate(${PEN_REST.x}px,${PEN_REST.y}px)}`);
-  look.push('72%,100%{transform:translate(0,0)}');
-  return `.wg-pen{transform:translate(${PEN_REST.x}px,${PEN_REST.y}px)}`
-    + `@keyframes wg-pen{${pen.join('')}}@keyframes wg-look{${look.join('')}}${marks.join('')}`;
+  return `.wh-pen{transform:translate(${PEN_REST.x}px,${PEN_REST.y}px)}@keyframes wh-pen{${pen.join('')}}${marks.join('')}`;
 }
-const GHOST_CSS = ghostKeyframes();
+const HERO_CSS = heroKeyframes();
 
-/** Scalloped hem: four waves of 38 units. `lean` shifts each crest sideways and `a` sets its depth, so
- *  animating between two settings makes the hem sway like cloth in a draught. */
-const hem = (lean: number, a: number) => Array.from({ length: 4 }, () => `q${-9.5 + lean} ${a} -19 0 t-19 0`).join(' ');
-const body = (lean: number, a: number) => `M64 28 H164 L196 60 V222 ${hem(lean, a)} V48 Q44 28 64 28 Z`;
-const HEM_A = body(4.5, 20), HEM_B = body(-4.5, 14);
+const xPath = (x: number, y: number) => `M${x + 4} ${y + 4} L${x + BOX - 4} ${y + BOX - 4} M${x + BOX - 4} ${y + 4} L${x + 4} ${y + BOX - 4}`;
 
-/** A sheet of paper that is also a ghost; a floating ballpoint ticks one box per row. */
-function SheetGhost() {
-  const still = useMedia('(prefers-reduced-motion: reduce)');
+/** A printed stocktake sheet; a ballpoint ticks one box per row, the way a volunteer would. */
+function SheetHero() {
   return (
-    <div className="w-ghost-wrap">
-      <style>{GHOST_CSS}</style>
-      <svg className="w-ghost" viewBox="0 18 260 236" role="img"
-        aria-label="A friendly ghost made from a stocktake sheet; a floating pen ticks one box on each row">
+    <div className="w-sheet-wrap">
+      <style>{HERO_CSS}</style>
+      <svg className="w-sheet" viewBox="0 0 360 340" role="img"
+        aria-label="A printed stocktake sheet; a pen ticks one box on each row">
         <defs>
-          <linearGradient id="wg-paper" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fffcf4" />
-            <stop offset="1" stopColor="#ebe2cf" />
+          <linearGradient id="wh-paper" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fffdf8" />
+            <stop offset="1" stopColor="#f1ebdf" />
           </linearGradient>
-          <linearGradient id="wg-fold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#d9cdb3" />
-            <stop offset="1" stopColor="#f3ecdd" />
+          <linearGradient id="wh-barrel" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#4a4458" />
+            <stop offset=".45" stopColor="#24202e" />
+            <stop offset="1" stopColor="#121018" />
           </linearGradient>
-          <linearGradient id="wg-barrel" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#9b74ff" />
-            <stop offset=".55" stopColor="#6236e0" />
-            <stop offset="1" stopColor="#3f229e" />
+          <linearGradient id="wh-metal" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#f4f1fa" />
+            <stop offset="1" stopColor="#9d97ad" />
           </linearGradient>
         </defs>
 
-        <g className="wg-sparks" fill="#ddd3ff">
-          {[[22, 70, 0], [236, 36, 1], [30, 200, 2], [238, 214, 3]].map(([x, y, i]) => (
-            <g key={i} transform={`translate(${x} ${y})`}>
-              <path className={`wg-spark s${i}`} d="M0 -6 Q.9 -.9 6 0 Q.9 .9 0 6 Q-.9 .9 -6 0 Q-.9 -.9 0 -6Z" />
-            </g>
+        {/* A second sheet underneath, for depth. */}
+        <rect x="26" y="26" width="306" height="296" rx="8" fill="#d9d1c2" opacity=".35" transform="rotate(-4 179 174)" />
+        <rect className="wh-page" x="22" y="18" width="306" height="296" rx="8" />
+
+        {/* Corner squares, title, QR block: like the real printed sheet. */}
+        <g fill="#1d1c1a">
+          <rect x="36" y="32" width="11" height="11" rx="1.5" />
+          <rect x="303" y="32" width="11" height="11" rx="1.5" />
+          <rect x="36" y="289" width="11" height="11" rx="1.5" />
+          <rect x="303" y="289" width="11" height="11" rx="1.5" />
+        </g>
+        <text className="wh-title" x="58" y="42">STOCKTAKE SHEET</text>
+        <text className="wh-sub" x="58" y="57">Issued Tue 09:14 · 5 bins</text>
+        <g className="wh-qr" transform="translate(262 48)">
+          {[[0, 0], [8, 0], [16, 4], [4, 8], [12, 12], [0, 16], [16, 16], [8, 20], [20, 8]].map(([x, y]) => (
+            <rect key={`${x}-${y}`} x={x} y={y} width="4" height="4" />
           ))}
         </g>
 
-        <path className="wg-body" d={HEM_A}>
-          {!still && (
-            <animate attributeName="d" dur="2.8s" repeatCount="indefinite" calcMode="spline"
-              keySplines=".45 0 .55 1; .45 0 .55 1" values={`${HEM_A};${HEM_B};${HEM_A}`} />
-          )}
-        </path>
-        <path className="wg-fold" d="M164 28 V50 Q164 60 174 60 H196 Z" />
-
-        {/* Alignment squares and a title line, like the real printed sheet. */}
-        <g fill="#1d1c1a">
-          <rect x="56" y="40" width="9" height="9" rx="1" />
-          <rect x="56" y="198" width="9" height="9" rx="1" />
-          <rect x="178" y="198" width="9" height="9" rx="1" />
-        </g>
-        <path className="wg-line" d="M72 44.5 H122" />
-
-        <g className="wg-face">
-          <g className="wg-blink">
-            <g className="wg-look">
-              <ellipse cx="100" cy="84" rx="8" ry="11" fill="#1d1c1a" />
-              <ellipse cx="140" cy="84" rx="8" ry="11" fill="#1d1c1a" />
-              <circle cx="102.6" cy="79.5" r="2.6" fill="#fff" />
-              <circle cx="142.6" cy="79.5" r="2.6" fill="#fff" />
-            </g>
-          </g>
-          <ellipse cx="86" cy="99" rx="7" ry="4" fill="#f5a3b9" opacity=".55" />
-          <ellipse cx="154" cy="99" rx="7" ry="4" fill="#f5a3b9" opacity=".55" />
-          <ellipse cx="120" cy="103" rx="4" ry="3.2" fill="#1d1c1a" />
-        </g>
-
-        {GHOST_BOXES.map((b, row) => (
-          <g key={row}>
-            <path className="wg-line" d={`M62 ${b.y + 7} H${[102, 92, 98][row]}`} />
-            {[118, 142, 166].map((x) => <rect key={x} className="wg-box" x={x} y={b.y} width="14" height="14" rx="2" />)}
-            <path className={`wg-mark m${row}`} pathLength={1}
-              d={`M${b.x + 2} ${b.y + 2.5} L${b.x + 12} ${b.y + 12} M${b.x + 12} ${b.y + 2} L${b.x + 2.5} ${b.y + 12.5}`} />
+        {['Ready', 'Needs', 'Unavail.'].map((t, i) => (
+          <text key={t} className="wh-col" x={COLS[i] + BOX / 2} y="92" textAnchor="middle">{t}</text>
+        ))}
+        {HERO_ROWS.map((r, i) => (
+          <g key={r.label}>
+            {i > 0 && <path className="wh-rule" d={`M36 ${ROW_Y(i) - 9} H314`} />}
+            <text className="wh-label" x="36" y={ROW_Y(i) + 13}>{r.label}</text>
+            {COLS.map((x) => <rect key={x} className="wh-box" x={x} y={ROW_Y(i)} width={BOX} height={BOX} rx="2.5" />)}
+            {r.tick !== null && <path className="wh-mark" d={xPath(COLS[r.tick], ROW_Y(i))} />}
           </g>
         ))}
+        {PEN_BOXES.map((b, i) => (
+          <path key={i} className={`wh-mark wh-anim m${i}`} pathLength={1} d={xPath(b.x, b.y)} />
+        ))}
 
-        {/* A ballpoint with its tip at the group's origin, carried by the ghost's invisible hand. */}
-        <g className="wg-pen">
-          <g transform="rotate(30)">
-            <path d="M0 0 L-3.2 -9 H3.2 Z" fill="#cfc8dc" />
-            <circle r="1" fill="#4f3ad8" />
-            <rect x="-4" y="-19" width="8" height="10.5" rx="1.5" fill="#2a2140" />
-            <rect x="-4.6" y="-60" width="9.2" height="42" rx="2.5" fill="url(#wg-barrel)" />
-            <rect x="-2.7" y="-57" width="1.6" height="34" rx=".8" fill="#fff" opacity=".35" />
-            <rect x="-4.6" y="-68" width="9.2" height="10" rx="4" fill="#2a2140" />
-            <rect x="4" y="-64" width="2.6" height="24" rx="1.3" fill="#e4ddfb" />
+        {/* A ballpoint with its tip at the group's origin. */}
+        <g className="wh-pen">
+          <g transform="rotate(32)">
+            <path d="M0 0 L-3.4 -11 H3.4 Z" fill="url(#wh-metal)" />
+            <circle r="1.1" fill="#2b2140" />
+            <rect x="-4.4" y="-24" width="8.8" height="13.5" rx="2" fill="#2f2a3a" />
+            <path d="M-4.4 -21 H4.4 M-4.4 -18 H4.4 M-4.4 -15 H4.4" stroke="#4a4458" strokeWidth=".8" />
+            <rect x="-5" y="-82" width="10" height="59" rx="3" fill="url(#wh-barrel)" />
+            <rect x="-3" y="-78" width="1.5" height="50" rx=".75" fill="#fff" opacity=".18" />
+            <rect x="-5" y="-92" width="10" height="12" rx="4.5" fill="#6236e0" />
+            <rect x="4.2" y="-88" width="2.6" height="30" rx="1.3" fill="#8b5cf6" />
           </g>
         </g>
       </svg>
-      <span className="w-ghost-shadow" aria-hidden="true" />
     </div>
   );
 }
@@ -290,13 +267,14 @@ function SheetGhost() {
 /* ---------------------- Invisible-ink pen layer ---------------------- */
 
 const NOTES = [
-  'Bin 4 · Ready ✓', '☒ Needs inspection', 'r3 → r4', 'a person decides', 'never guessed',
-  'Ladders: Unavailable', 'one receipt per sheet', 'desk changed? ask.', '☐ ☒ ☐', 'Tile saw ✓',
-  'paper is an API', 'checked by Sam', 'Bin 2 · ☒', 'keep desk?', 'stocktake · Tue',
+  'BIN 04 · READY', 'r3 → r4', 'A PERSON DECIDES', 'BIN 02 · ☒ NEEDS', 'NEVER GUESSED',
+  'LADDERS · UNAVAIL.', 'ONE RECEIPT / SHEET', 'DESK CHANGED → ASK', '☐ ☒ ☐', 'TILE SAW · READY',
+  'PAPER IS AN API', 'CHECKED BY SAM', 'KEEP DESK?', 'STOCKTAKE · TUE', 'BIN 06 · ☒ ☒',
 ];
-const LIFE = 1500; // ms an ink point stays visible
-const GLIDE_MS = 38; // time constant of the pen tip easing towards the pointer
-const HAND = '"Bradley Hand", "Segoe Print", "Noteworthy", "Chalkboard SE", "Comic Sans MS", cursive';
+const LIFE = 1700; // ms an ink point stays visible
+const SPRING = 0.0016; // pen-tip spring stiffness (per ms²): the tip follows the pointer with a little flow
+const DAMP = 0.07; // damping (per ms): just under critical, so curves stay smooth without wobbling
+const LEDGER = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace'; // bundled in main.tsx
 
 type Pt = { x: number; y: number; t: number; s: number; w: number };
 
@@ -313,7 +291,7 @@ function InkLayer() {
     const pts: Pt[] = [];
     const notes = document.createElement('canvas');
     // The tip glides towards the target (pointer or ghost hand), so even jumpy input draws a smooth line.
-    const tip = { x: 0, y: 0, w: 3, on: false };
+    const tip = { x: 0, y: 0, vx: 0, vy: 0, w: 3, on: false };
     const target = { x: 0, y: 0 };
     let owner: 'human' | 'ghost' | null = null;
 
@@ -324,24 +302,21 @@ function InkLayer() {
       if (!n) return;
       n.setTransform(dpr, 0, 0, dpr, 0, 0);
       n.textBaseline = 'middle';
-      n.fillStyle = '#cdbdff';
-      n.shadowColor = 'rgba(167, 139, 250, .9)';
-      n.shadowBlur = 10;
-      const cw = w < 600 ? 170 : 240, ch = w < 600 ? 92 : 120;
+      n.fillStyle = '#d6c9ff';
+      n.shadowColor = 'rgba(167, 139, 250, .7)';
+      n.shadowBlur = 8;
+      const small = w < 600;
+      const cw = small ? 180 : 250, ch = small ? 64 : 76;
+      n.font = `400 ${small ? 12 : 13}px ${LEDGER}`;
+      if ('letterSpacing' in n) (n as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '1.5px';
+      // A ledger grid: every note on a baseline, columns left-aligned; alternate rows shift half a column.
       let k = 0;
-      for (let y = ch / 2; y < h + ch; y += ch) {
-        for (let x = 20; x < w; x += cw) {
-          const r = Math.sin(k * 12.9898 + 78.233) * 43758.5453;
-          const f = r - Math.floor(r);
-          n.save();
-          n.translate(x + f * 40, y + (f - .5) * 30);
-          n.rotate((f - .5) * .22);
-          n.font = `${w < 600 ? 18 : 22}px ${HAND}`;
-          n.fillText(NOTES[k % NOTES.length], 0, 0);
-          n.restore();
+      for (let row = 0, y = ch / 2; y < h + ch; row += 1, y += ch) {
+        for (let x = 24 + (row % 2 ? cw / 2 : 0); x < w; x += cw) {
+          n.fillText(NOTES[k % NOTES.length], x, y);
           k += 1;
         }
-        k += 3;
+        k += 2;
       }
     };
 
@@ -411,20 +386,26 @@ function InkLayer() {
       const dt = Math.min(48, Math.max(1, now - last));
       last = now;
       if (tip.on) {
-        const k = 1 - Math.exp(-dt / GLIDE_MS);
-        const nx = tip.x + (target.x - tip.x) * k, ny = tip.y + (target.y - tip.y) * k;
-        const speed = Math.hypot(nx - tip.x, ny - tip.y) / dt; // px per ms
-        tip.x = nx; tip.y = ny;
-        // Faster strokes run thinner, like a real ballpoint; eased so width never jumps.
-        tip.w += (Math.min(4.4, Math.max(1.3, 4.4 - speed * 1.2)) - tip.w) * .18;
+        // Damped spring in small sub-steps: the tip carries momentum, so strokes curve fluidly like wet ink.
+        const x0 = tip.x, y0 = tip.y;
+        for (let left = dt; left > 0; left -= 8) {
+          const h = Math.min(8, left);
+          tip.vx += ((target.x - tip.x) * SPRING - tip.vx * DAMP) * h;
+          tip.vy += ((target.y - tip.y) * SPRING - tip.vy * DAMP) * h;
+          tip.x += tip.vx * h;
+          tip.y += tip.vy * h;
+        }
+        const speed = Math.hypot(tip.x - x0, tip.y - y0) / dt; // px per ms
+        // Faster strokes run thinner, like a real nib; eased so width never jumps.
+        tip.w += (Math.min(4.2, Math.max(1.4, 4.2 - speed * 1.1)) - tip.w) * .15;
         const prev = pts[pts.length - 1];
-        if (!prev || prev.s !== stroke || Math.hypot(prev.x - tip.x, prev.y - tip.y) > .75) {
+        if (!prev || prev.s !== stroke || Math.hypot(prev.x - tip.x, prev.y - tip.y) > 1.5) {
           pts.push({ x: tip.x, y: tip.y, t: now, s: stroke, w: tip.w });
         }
       }
       while (pts.length && now - pts[0].t > LIFE) pts.shift();
       draw(now);
-      const gliding = tip.on && Math.hypot(target.x - tip.x, target.y - tip.y) > .3;
+      const gliding = tip.on && (Math.hypot(target.x - tip.x, target.y - tip.y) > .3 || Math.hypot(tip.vx, tip.vy) > .002);
       raf = pts.length || gliding || ghostUntil > now ? requestAnimationFrame(frame) : 0;
     };
     const kick = () => {
@@ -439,6 +420,7 @@ function InkLayer() {
       stroke += 1;
       tip.x = target.x = x;
       tip.y = target.y = y;
+      tip.vx = tip.vy = 0;
       tip.on = true;
     };
 
