@@ -71,7 +71,6 @@ npm run capture-test
 
 - One sheet layout, six bins, X marks only.
 - Single browser: no accounts, no sync, no multi-user.
-- The real-photo capture test is pending; real-photo accuracy is not yet known.
 
 ## Built with Kiro
 
