@@ -1,4 +1,4 @@
-import type { ReactNode, SVGProps } from 'react';
+import { useId, type ReactNode, type SVGProps } from 'react';
 import { STATUS_LABEL, type Reading, type Status } from '../domain/types';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
@@ -13,14 +13,6 @@ function Svg({ size = 18, children, ...rest }: IconProps & { children: ReactNode
 }
 
 export const Icon = {
-  /** Brand glyph: a sheet with a folded corner and one ticked box, drawn to sit on the violet brand tile. */
-  Logo: (p: IconProps) => (
-    <Svg strokeWidth={1.9} {...p}>
-      <path d="M7.5 3.25h6.75L18.5 7.5v12a1.25 1.25 0 0 1-1.25 1.25h-9.75A1.25 1.25 0 0 1 6.25 19.5V4.5A1.25 1.25 0 0 1 7.5 3.25z" />
-      <path d="M14 3.5v3.25c0 .55.45 1 1 1h3.25" />
-      <path d="M9.4 13.4l1.9 1.9 3.6-3.9" />
-    </Svg>
-  ),
   Desk: (p: IconProps) => (<Svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></Svg>),
   Sheet: (p: IconProps) => (<Svg {...p}><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 12h6M9 16h6" /></Svg>),
   Camera: (p: IconProps) => (<Svg {...p}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></Svg>),
@@ -41,12 +33,50 @@ export const Icon = {
   Lock: (p: IconProps) => (<Svg {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Svg>),
 };
 
-/** The Paper API wordmark: violet tile with the sheet glyph, then "Paper" and an "API" tag. */
-export function BrandMark({ size = 36 }: { size?: number }) {
+/** Sheet outline (with its folded corner) on the 64-unit logo grid. */
+const LOGO_SHEET = 'M15 11H33L41 19V49A4 4 0 0 1 37 53H15A4 4 0 0 1 11 49V15A4 4 0 0 1 15 11Z';
+const LOGO_TICK = 'M17.5 32.5L24 39L47 18';
+
+/**
+ * The Paper API mark, "Ink to Data": a printed sheet with registration squares; the pen tick runs off the
+ * paper and becomes a light-violet line ending in a connector node. It draws itself in once on load
+ * (tick, then node); with `animated` the node keeps a slow pulse. Reduced motion shows the finished mark.
+ */
+export function BrandMark({ size = 36, animated = false }: { size?: number; animated?: boolean }) {
+  const id = useId().replace(/:/g, '');
   return (
-    <span className="brand-mark" style={{ width: size, height: size }} aria-hidden="true">
-      <Icon.Logo size={Math.round(size * .6)} />
-    </span>
+    <svg className={`brand-mark${animated ? ' brand-mark-live' : ''}`} width={size} height={size} viewBox="0 0 64 64" fill="none"
+      aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`${id}t`} x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#8b5cf6" /><stop offset=".55" stopColor="#6236e0" /><stop offset="1" stopColor="#4c25c4" />
+        </linearGradient>
+        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity=".22" /><stop offset=".5" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <clipPath id={`${id}c`}><path d={LOGO_SHEET} /></clipPath>
+      </defs>
+      <rect width="64" height="64" rx="15" fill={`url(#${id}t)`} />
+      <rect width="64" height="64" rx="15" fill={`url(#${id}s)`} />
+      <rect x=".75" y=".75" width="62.5" height="62.5" rx="14.25" stroke="#ddd3ff" strokeOpacity=".3" strokeWidth="1.5" />
+      <g className="bm-sheet">
+        <path d={LOGO_SHEET} fill="#f6f1e6" />
+        <path d="M33 11V16.5A2.5 2.5 0 0 0 35.5 19H41Z" fill="#dcd2bf" />
+        <g fill="#1d1c1a">
+          <rect x="14" y="14" width="4" height="4" rx=".8" />
+          <rect x="14" y="45.5" width="4" height="4" rx=".8" />
+          <rect x="34" y="45.5" width="4" height="4" rx=".8" />
+        </g>
+      </g>
+      <path className="bm-tick" pathLength={1} d={LOGO_TICK} stroke="#ddd3ff" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path className="bm-tick" pathLength={1} d={LOGO_TICK} stroke="#1d1c1a" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round"
+        clipPath={`url(#${id}c)`} />
+      <g className="bm-node">
+        <circle className="bm-ring" cx="48.5" cy="16.5" r="5" stroke="#ddd3ff" strokeWidth="1.5" />
+        <circle cx="48.5" cy="16.5" r="5" fill="#ddd3ff" />
+        <circle cx="48.5" cy="16.5" r="2" fill="#6236e0" />
+      </g>
+    </svg>
   );
 }
 

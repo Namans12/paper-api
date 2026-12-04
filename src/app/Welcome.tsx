@@ -53,11 +53,12 @@ const delay = (i: number) => ({ '--d': i } as CSSProperties);
 export function Welcome({ onOpen, onTrySample }: { onOpen: () => void; onTrySample?: () => void }) {
   return (
     <div className="welcome">
+      <div className="w-aurora" aria-hidden="true" />
       <div className="w-fog" aria-hidden="true"><span /><span /><span /><span /></div>
       <InkLayer />
 
       <header className="w-top">
-        <span className="w-brand"><BrandMark size={34} /><span>Paper <span className="brand-api">API</span></span></span>
+        <span className="w-brand"><BrandMark size={36} animated /><span>Paper <span className="brand-api">API</span></span></span>
         <button type="button" className="w-btn w-btn-quiet" onClick={onOpen}>Skip to the app <Icon.Arrow size={16} /></button>
       </header>
 
@@ -65,12 +66,24 @@ export function Welcome({ onOpen, onTrySample }: { onOpen: () => void; onTrySamp
         <section className="w-hero" aria-labelledby="w-title">
           <div className="w-hero-text">
             <p className="w-kicker w-rise" style={delay(0)}>Pen-and-paper stocktakes, merged safely</p>
-            <h1 id="w-title" className="w-rise" style={delay(0)}>Paper is an <span className="w-glow">API</span>.</h1>
-            <p className="w-lede w-rise" style={delay(1)}>
+            <h1 id="w-title" className="w-title">
+              <span className="w-word" style={delay(0)}>Paper</span>{' '}
+              <span className="w-word" style={delay(1)}>is</span>{' '}
+              <span className="w-word" style={delay(2)}>an</span>{' '}
+              <span className="w-word w-api" style={delay(3)}>
+                <span className="w-glow">API</span>
+                {/* A pen stroke underlines the word once it lands. */}
+                <svg className="w-underline" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  <path pathLength={1} d="M3 9.5C22 5.5 48 4 70 5.2c17 .9 31 2.4 47 .8" />
+                </svg>
+              </span>
+              <span className="w-word" style={delay(3)}>.</span>
+            </h1>
+            <p className="w-lede w-rise" style={delay(3)}>
               Anyone with a pen can update your records safely, and if the record changed while the paper was out,
               a person decides.
             </p>
-            <div className="w-cta w-rise" style={delay(2)}>
+            <div className="w-cta w-rise" style={delay(4)}>
               <button type="button" className="w-btn w-btn-primary" onClick={onOpen}>
                 Open the app <Icon.Arrow size={17} />
               </button>
@@ -240,9 +253,9 @@ function SheetHero() {
               <stop offset="1" stopColor="#d9cfbd" />
             </linearGradient>
             <linearGradient id="wh-barrel" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#5a5370" />
-              <stop offset=".45" stopColor="#2a2536" />
-              <stop offset="1" stopColor="#141119" />
+              <stop offset="0" stopColor="#8b5cf6" />
+              <stop offset=".45" stopColor="#6236e0" />
+              <stop offset="1" stopColor="#3b1d9e" />
             </linearGradient>
             <linearGradient id="wh-metal" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#ffffff" />
@@ -297,17 +310,18 @@ function SheetHero() {
             <path className="wh-sign" d="M118 304 c4-12 9-14 8-4 s-3 8 2 1 s6-9 7-2 s3 4 7-3 c3-5 5-3 5 1 c0 4 3 4 7 0 c4-4 8-3 14-2" />
           </g>
 
-          {/* A ballpoint with its tip at the group's origin. */}
+          {/* The same fountain pen as the page's cursor, its nib tip at the group's origin. */}
           <g className="wh-pen">
-            <g transform="rotate(32)">
-              <path d="M0 0 L-3.4 -11 H3.4 Z" fill="url(#wh-metal)" />
-              <circle r="1.1" fill="#2b2140" />
-              <rect x="-4.4" y="-24" width="8.8" height="13.5" rx="2" fill="#2f2a3a" />
-              <path d="M-4.4 -21 H4.4 M-4.4 -18 H4.4 M-4.4 -15 H4.4" stroke="#4a4458" strokeWidth=".8" />
-              <rect x="-5" y="-82" width="10" height="59" rx="3" fill="url(#wh-barrel)" />
-              <rect x="-3" y="-78" width="1.5" height="50" rx=".75" fill="#fff" opacity=".2" />
-              <rect x="-5" y="-92" width="10" height="12" rx="4.5" fill="#6236e0" />
-              <rect x="4.2" y="-88" width="2.6" height="30" rx="1.3" fill="#8b5cf6" />
+            <g transform="rotate(32) scale(2.35)" strokeLinejoin="round">
+              <path d="M-3.2 -30.6H3.2L1.6 -36.4Q0 -38 -1.6 -36.4Z" fill="#231d33" />
+              <rect x="-3.2" y="-30.8" width="6.4" height="15.6" rx=".9" fill="url(#wh-barrel)" />
+              <path d="M-1.6 -29V-17.4" stroke="#fff" strokeOpacity=".35" strokeWidth=".7" strokeLinecap="round" />
+              <rect x="3.1" y="-35" width="1.2" height="10" rx=".6" fill="url(#wh-metal)" />
+              <rect x="-3.3" y="-15.6" width="6.6" height="1.5" rx=".4" fill="#c4b5fd" />
+              <path d="M-2.9 -14.1H2.9L2.7 -10H-2.7Z" fill="#231d33" />
+              <path d="M-2.7 -10H2.7C2.7 -6 1.6 -2.6 1.2 0H-1.2C-1.6 -2.6 -2.7 -6 -2.7 -10Z" fill="url(#wh-metal)" stroke="#231d33" strokeWidth=".35" />
+              <path d="M0 -.7V-5.4" stroke="#231d33" strokeWidth=".4" strokeLinecap="round" />
+              <circle cy="-6.3" r=".7" fill="#231d33" />
             </g>
           </g>
         </svg>
@@ -335,15 +349,51 @@ const NOTES = [
   'LADDERS · UNAVAIL.', 'ONE RECEIPT / SHEET', 'DESK CHANGED → ASK', '☐ ☒ ☐', 'TILE SAW · READY',
   'PAPER IS AN API', 'CHECKED BY SAM', 'KEEP DESK?', 'STOCKTAKE · TUE', 'BIN 06 · ☒ ☒',
 ];
-const LIFE = 1700; // ms an ink point stays visible
-const SPRING = 0.0016; // pen-tip spring stiffness (per ms²): the tip follows the pointer with a little flow
-const DAMP = 0.07; // damping (per ms): just under critical, so curves stay smooth without wobbling
+const LIFE = 900; // ms: once the pen stops, the tail drains back into the nib over this long
+const SPRING = 0.0035; // pen-tip spring stiffness (per ms²): the tip follows the pointer with a little flow
+const DAMP = 0.105; // damping (per ms): just under critical, so curves stay smooth without wobbling
+const NIB_ANGLE = -0.7; // radians: the broad nib's edge, held like a right-handed fountain pen
 const LEDGER = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace'; // bundled in main.tsx
+/** Page text and controls the hidden notes never show through (with a soft, invisible margin). */
+const KEEP_CLEAR = '.w-brand, .w-kicker, .w-title, .w-lede, .w-btn, .w-section h2, .w-card, .w-readout, .w-final';
+const CLEAR_PAD = 14;
 
-type Pt = { x: number; y: number; t: number; s: number; w: number };
-type Spark = { x: number; y: number; vx: number; vy: number; t: number; r: number; hue: number };
-const SPARK_LIFE = 650;
+type Pt = { x: number; y: number; t: number; s: number };
+type Ctx2D = CanvasRenderingContext2D;
 
+const roundRect = (c: Ctx2D, x: number, y: number, rw: number, rh: number, r: number) => {
+  if (typeof c.roundRect === 'function') c.roundRect(x, y, rw, rh, r);
+  else c.rect(x, y, rw, rh);
+};
+type Box = { x: number; y: number; w: number; h: number };
+
+/** Where text and controls sit on screen: one box per line of text, or the whole box for controls and cards. */
+function keepClearBoxes(): Box[] {
+  const out: Box[] = [];
+  const vh = window.innerHeight;
+  const range = document.createRange();
+  document.querySelectorAll<HTMLElement>(KEEP_CLEAR).forEach((el) => {
+    const whole = el.getBoundingClientRect();
+    if (whole.bottom < -40 || whole.top > vh + 40 || whole.width === 0) return;
+    let rects: ArrayLike<DOMRect> = [whole];
+    if (el.matches('.w-kicker, .w-title, .w-lede, .w-section h2')) {
+      range.selectNodeContents(el);
+      rects = range.getClientRects();
+    }
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      if (r.width > 0 && r.height > 0) out.push({ x: r.left - CLEAR_PAD, y: r.top - CLEAR_PAD, w: r.width + CLEAR_PAD * 2, h: r.height + CLEAR_PAD * 2 });
+    }
+  });
+  return out;
+}
+
+/**
+ * The pen. A fountain pen with a broad nib follows the pointer: the stroke is thick or thin depending on its
+ * direction against the nib, tapers to a fine tail, and is a fixed length, so the ink flows along behind the
+ * pen and drains away as it moves. Where it passes, hidden stocktake notes glow through, but never over the
+ * page's own text or buttons. The layer sits behind the content.
+ */
 function InkLayer() {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -353,14 +403,18 @@ function InkLayer() {
     if (!canvas || !ctx) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
-    let w = 0, h = 0, dpr = 1, raf = 0, stroke = 0, last = 0;
+    let w = 0, h = 0, dpr = 1, raf = 0, stroke = 0, last = 0, maxLen = 240, nibW = 7;
     const pts: Pt[] = [];
-    const sparks: Spark[] = [];
     const notes = document.createElement('canvas');
+    const reveal = document.createElement('canvas');
+    const rctx = reveal.getContext('2d');
+    if (!rctx) return;
+    const nib = { x: Math.cos(NIB_ANGLE), y: Math.sin(NIB_ANGLE) };
     // The tip glides towards the target (pointer or ghost hand), so even jumpy input draws a smooth line.
-    const tip = { x: 0, y: 0, vx: 0, vy: 0, w: 3, on: false };
+    const tip = { x: 0, y: 0, vx: 0, vy: 0, on: false };
     const target = { x: 0, y: 0 };
     let owner: 'human' | 'ghost' | null = null;
+    let boxes: Box[] = [], boxesAt = -Infinity;
 
     const paintNotes = () => {
       notes.width = Math.round(w * dpr);
@@ -391,85 +445,147 @@ function InkLayer() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth;
       h = window.innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+      maxLen = w < 600 ? 160 : 280;
+      nibW = w < 600 ? 7 : 9.5;
+      for (const c of [canvas, reveal]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
       paintNotes();
+      boxesAt = -Infinity;
     };
 
-    /** Smoothstep fade so ink thins and dissolves rather than blinking out. */
-    const fade = (now: number, t: number) => {
-      const f = Math.max(0, 1 - (now - t) / LIFE);
-      return f * f * (3 - 2 * f);
+    /** Erase inside the keep-clear boxes; the blur makes the margin soft, so no edge is ever visible. */
+    const clearBoxes = (c: Ctx2D, amount: number) => {
+      c.save();
+      c.globalCompositeOperation = 'destination-out';
+      c.fillStyle = `rgba(0, 0, 0, ${amount})`;
+      c.shadowColor = `rgba(0, 0, 0, ${amount})`;
+      c.shadowBlur = 16 * dpr;
+      for (const b of boxes) {
+        c.beginPath();
+        roundRect(c, b.x, b.y, b.w, b.h, 12);
+        c.fill();
+      }
+      c.restore();
+    };
+
+    /**
+     * The visible stroke: walk back from the nib until the stroke is maxLen long or the ink is older than
+     * LIFE, cutting the last segment exactly at that point so the tail glides rather than jumps.
+     */
+    const trail = (now: number): Array<{ x: number; y: number; d: number }> => {
+      const out: Array<{ x: number; y: number; d: number }> = [];
+      const head = pts[pts.length - 1];
+      if (!head || head.s !== stroke) return out;
+      out.push({ x: head.x, y: head.y, d: 0 });
+      let len = 0;
+      for (let i = pts.length - 2; i >= 0; i--) {
+        const a = pts[i + 1], b = pts[i];
+        if (b.s !== a.s) break;
+        const seg = Math.hypot(a.x - b.x, a.y - b.y);
+        const cut = now - LIFE; // ink laid down before this has dried away
+        const byLen = len + seg > maxLen ? (maxLen - len) / seg : 1;
+        const byAge = b.t >= cut ? 1 : a.t > cut ? (a.t - cut) / Math.max(1e-3, a.t - b.t) : 0;
+        const f = Math.min(byLen, byAge);
+        if (f < 1) {
+          if (f > 0) out.push({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, d: len + seg * f });
+          break;
+        }
+        len += seg;
+        out.push({ x: b.x, y: b.y, d: len });
+      }
+      return out; // head first
     };
 
     const draw = (now: number) => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const tr = trail(now);
+      if (tr.length < 2) return;
+      const L = tr[tr.length - 1].d;
+      if (L < 1) return;
+      if (now - boxesAt > 120) { boxes = keepClearBoxes(); boxesAt = now; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, w, h);
-      if (pts.length < 3) return;
-      // 1. Reveal mask around the recent path...
-      for (let i = 0; i < pts.length; i += 3) {
-        const p = pts[i];
-        const a = fade(now, p.t) * .9;
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 100);
+      rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const tailLen = Math.min(L * .65, maxLen * .55);
+      const taper = (d: number) => { const u = Math.min(1, (L - d) / tailLen); return Math.sin(u * Math.PI / 2); };
+
+      // 1. Hidden notes show through a soft halo around the stroke, kept off the page's text and buttons.
+      rctx.globalCompositeOperation = 'source-over';
+      rctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < tr.length; i += 4) {
+        const p = tr[i];
+        const a = .85 * taper(p.d);
+        const g = rctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 95);
         g.addColorStop(0, `rgba(0,0,0,${a})`);
         g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(p.x - 100, p.y - 100, 200, 200);
+        rctx.fillStyle = g;
+        rctx.fillRect(p.x - 95, p.y - 95, 190, 190);
       }
-      // 2. ...through which the hidden notes show.
-      ctx.globalCompositeOperation = 'source-in';
-      ctx.drawImage(notes, 0, 0, w, h);
-      // 3. The ink trail: quadratic curves through the midpoints. Fresh ink is bright and pale; as it ages
-      //    it thins and shifts from violet towards magenta, and the glow passes add light rather than paint.
+      rctx.globalCompositeOperation = 'source-in';
+      rctx.drawImage(notes, 0, 0, w, h);
+      clearBoxes(rctx, 1);
+      ctx.drawImage(reveal, 0, 0, w, h);
+
+      // 2. The ink: a broad-nib ribbon. Each step sweeps the nib's edge from one point to the next, so strokes
+      //    across the nib run thick and strokes along it run fine, like a fountain pen; the tail tapers to a point.
+      ctx.beginPath();
+      for (let i = 0; i < tr.length - 1; i++) {
+        const A = tr[i], B = tr[i + 1];
+        const ha = nibW / 2 * taper(A.d), hb = nibW / 2 * taper(B.d);
+        const pts4 = [
+          [A.x + nib.x * ha, A.y + nib.y * ha], [B.x + nib.x * hb, B.y + nib.y * hb],
+          [B.x - nib.x * hb, B.y - nib.y * hb], [A.x - nib.x * ha, A.y - nib.y * ha],
+        ];
+        // Wind every quad the same way so overlapping loops add up instead of cancelling out.
+        if ((B.x - A.x) * nib.y - (B.y - A.y) * nib.x < 0) pts4.reverse();
+        ctx.moveTo(pts4[0][0], pts4[0][1]);
+        for (let k = 1; k < 4; k++) ctx.lineTo(pts4[k][0], pts4[k][1]);
+        ctx.closePath();
+      }
+      const head = tr[0], tail = tr[tr.length - 1];
+      const ink = Math.hypot(head.x - tail.x, head.y - tail.y) > 6
+        ? ctx.createLinearGradient(tail.x, tail.y, head.x, head.y) : null;
+      if (ink) {
+        ink.addColorStop(0, 'rgba(109, 40, 217, .35)');
+        ink.addColorStop(.45, '#8b5cf6');
+        ink.addColorStop(1, '#efe9ff');
+      }
+      ctx.fillStyle = ink ?? '#c4b5fd';
+      ctx.shadowColor = 'rgba(139, 92, 246, .85)';
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      // A fine hairline down the middle, so strokes along the nib never break up.
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      const passes: Array<[number, GlobalCompositeOperation, (f: number) => string]> = [
-        [5.5, 'lighter', (f) => `hsla(${262 + (1 - f) * 58}, 90%, 62%, ${.13 * f})`], // wide aura
-        [2.2, 'lighter', (f) => `hsla(${262 + (1 - f) * 58}, 95%, 70%, ${.35 * f})`], // glow
-        [1, 'source-over', (f) => `hsla(${258 + (1 - f) * 50}, 100%, ${88 - (1 - f) * 16}%, ${f})`], // ink
-        [.32, 'lighter', (f) => `rgba(255, 255, 255, ${.7 * f})`], // wet highlight
-      ];
-      for (const [scale, op, color] of passes) {
-        ctx.globalCompositeOperation = op;
-        for (let i = 1; i < pts.length - 1; i++) {
-          const a = pts[i - 1], b = pts[i], c = pts[i + 1];
-          if (a.s !== b.s || b.s !== c.s) continue;
-          const first = i === 1 || pts[i - 2].s !== a.s;
-          const lastSeg = i === pts.length - 2 || pts[i + 2].s !== c.s;
-          const sx = first ? a.x : (a.x + b.x) / 2, sy = first ? a.y : (a.y + b.y) / 2;
-          const ex = lastSeg ? c.x : (b.x + c.x) / 2, ey = lastSeg ? c.y : (b.y + c.y) / 2;
-          const f = fade(now, b.t);
-          if (f <= 0) continue;
-          ctx.lineWidth = b.w * (.25 + .75 * f) * scale;
-          ctx.strokeStyle = color(f);
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.quadraticCurveTo(b.x, b.y, ex, ey);
-          ctx.stroke();
-        }
-      }
-      // 4. Sparks flicked off the nib, and the glowing nib itself.
-      ctx.globalCompositeOperation = 'lighter';
-      for (const k of sparks) {
-        const f = Math.max(0, 1 - (now - k.t) / SPARK_LIFE);
-        if (f <= 0) continue;
-        ctx.fillStyle = `hsla(${k.hue}, 100%, 80%, ${f})`;
-        ctx.beginPath();
-        ctx.arc(k.x, k.y, k.r * (.4 + .6 * f), 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const head = pts[pts.length - 1];
-      const hf = fade(now, head.t);
-      if (hf > .05) {
-        const g = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, 16);
-        g.addColorStop(0, `rgba(255, 255, 255, ${.9 * hf})`);
-        g.addColorStop(.25, `rgba(196, 181, 253, ${.55 * hf})`);
-        g.addColorStop(1, 'rgba(139, 92, 246, 0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(head.x - 16, head.y - 16, 32, 32);
-      }
-      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = ink ?? '#c4b5fd';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(head.x, head.y);
+      for (let i = 1; i < tr.length; i++) ctx.lineTo(tr[i].x, tr[i].y);
+      ctx.stroke();
+
+      // 3. The wet nib at the front: a small flat bar along the nib edge, with a soft light.
+      const size = Math.min(1, L / 40);
+      const g = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, 18);
+      g.addColorStop(0, `rgba(255, 255, 255, ${.55 * size})`);
+      g.addColorStop(.35, `rgba(196, 181, 253, ${.35 * size})`);
+      g.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(head.x - 18, head.y - 18, 36, 36);
+      ctx.save();
+      ctx.translate(head.x, head.y);
+      ctx.rotate(NIB_ANGLE);
+      ctx.fillStyle = `rgba(255, 255, 255, ${.95 * size})`;
+      ctx.shadowColor = 'rgba(196, 181, 253, 1)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      const nw = nibW + 1.5;
+      roundRect(ctx, -nw / 2, -1.4, nw, 2.8, 1.4);
+      ctx.fill();
+      ctx.restore();
+
+      // 4. Ink slides under the page's text rather than over it.
+      clearBoxes(ctx, .75);
     };
 
     const frame = (now: number) => {
@@ -477,34 +593,23 @@ function InkLayer() {
       last = now;
       if (tip.on) {
         // Damped spring in small sub-steps: the tip carries momentum, so strokes curve fluidly like wet ink.
-        const x0 = tip.x, y0 = tip.y;
         for (let left = dt; left > 0; left -= 8) {
-          const h = Math.min(8, left);
-          tip.vx += ((target.x - tip.x) * SPRING - tip.vx * DAMP) * h;
-          tip.vy += ((target.y - tip.y) * SPRING - tip.vy * DAMP) * h;
-          tip.x += tip.vx * h;
-          tip.y += tip.vy * h;
+          const hs = Math.min(8, left);
+          tip.vx += ((target.x - tip.x) * SPRING - tip.vx * DAMP) * hs;
+          tip.vy += ((target.y - tip.y) * SPRING - tip.vy * DAMP) * hs;
+          tip.x += tip.vx * hs;
+          tip.y += tip.vy * hs;
         }
-        const speed = Math.hypot(tip.x - x0, tip.y - y0) / dt; // px per ms
-        // Faster strokes run thinner, like a real nib; eased so width never jumps.
-        tip.w += (Math.min(4.2, Math.max(1.4, 4.2 - speed * 1.1)) - tip.w) * .15;
         const prev = pts[pts.length - 1];
         if (!prev || prev.s !== stroke || Math.hypot(prev.x - tip.x, prev.y - tip.y) > 1.5) {
-          pts.push({ x: tip.x, y: tip.y, t: now, s: stroke, w: tip.w });
-          // Faster strokes flick off more sparks.
-          if (Math.random() < Math.min(.7, speed * .5) && sparks.length < 90) {
-            const ang = Math.random() * Math.PI * 2, v = .02 + Math.random() * .05;
-            sparks.push({ x: tip.x, y: tip.y, vx: Math.cos(ang) * v - tip.vx * .15, vy: Math.sin(ang) * v - tip.vy * .15 + .01,
-              t: now, r: .8 + Math.random() * 1.6, hue: 255 + Math.random() * 70 });
-          }
+          pts.push({ x: tip.x, y: tip.y, t: now, s: stroke });
         }
       }
       while (pts.length && now - pts[0].t > LIFE) pts.shift();
-      for (const k of sparks) { k.x += k.vx * dt; k.y += k.vy * dt; k.vy += .00006 * dt; }
-      while (sparks.length && now - sparks[0].t > SPARK_LIFE) sparks.shift();
+      if (pts.length > 600) pts.splice(0, pts.length - 600);
       draw(now);
       const gliding = tip.on && (Math.hypot(target.x - tip.x, target.y - tip.y) > .3 || Math.hypot(tip.vx, tip.vy) > .002);
-      raf = pts.length || sparks.length || gliding || ghostUntil > now ? requestAnimationFrame(frame) : 0;
+      raf = pts.length || gliding || ghostUntil > now ? requestAnimationFrame(frame) : 0;
     };
     const kick = () => {
       if (raf) return;
@@ -532,15 +637,16 @@ function InkLayer() {
       kick();
     };
     const onLeave = () => { if (owner === 'human') tip.on = false; };
+    const onScroll = () => { boxesAt = -Infinity; };
 
     // Ghost writer: when nobody is moving, an invisible hand writes a line of cursive loops.
     let ghostUntil = 0, ghostTimer = 0;
     const ghostWrite = () => {
       const start = performance.now();
       if (document.hidden || start - lastHuman < 5000) { ghostTimer = window.setTimeout(ghostWrite, 4000); return; }
-      const dur = 2200;
-      const x0 = w * .12, span = w * .76, y0 = h * (w < 600 ? .88 : .8);
-      const loops = w < 600 ? 5 : 8, r = Math.max(14, span / loops / 3.2);
+      const dur = 2600;
+      const x0 = w * .12, span = w * .76, y0 = h * .8;
+      const loops = 8, r = Math.max(14, span / loops / 3.2);
       // Prolate cycloid: the backward swing is larger than the forward step, so it loops like cursive "l"s.
       const pos = (t: number) => {
         const k = t * Math.PI * 2 * loops;
@@ -557,13 +663,14 @@ function InkLayer() {
         target.x = p.x;
         target.y = p.y;
         if (t < 1) requestAnimationFrame(step);
-        else ghostTimer = window.setTimeout(ghostWrite, 7000);
+        else { tip.on = false; ghostTimer = window.setTimeout(ghostWrite, 7000); }
       };
       requestAnimationFrame(step);
     };
 
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onLeave);
     window.addEventListener('pointercancel', onLeave);
@@ -575,6 +682,7 @@ function InkLayer() {
       window.clearTimeout(ghostTimer);
       ghostUntil = 0;
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onLeave);
       window.removeEventListener('pointercancel', onLeave);
